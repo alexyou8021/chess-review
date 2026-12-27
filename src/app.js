@@ -2,6 +2,7 @@ import { Chess } from './chess.js';
 import { analyse, clearQueue } from './engine.js';
 import { KINDS, rate, win, show, isMate, key } from './review.js';
 import { split, read } from './pgn.js';
+import { ask, testKey, sans } from './chat.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const badge = k => `<span class="bdg" style="background:var(--${k})">${KINDS[k][1]}</span>`;
@@ -21,9 +22,9 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 // On phones the Review screen stays put: no pinch zoom, no page scroll. Sheets still scroll.
 const fixed = matchMedia('(max-width:859.98px),(max-height:500.98px)'), locked = () => view === 'review' && fixed.matches;
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => { if (locked()) e.preventDefault(); }, { passive: false });
-document.addEventListener('touchmove', e => { if (locked() && e.cancelable && (e.touches.length > 1 || !e.target.closest?.('.sheet,.say'))) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (locked() && e.cancelable && (e.touches.length > 1 || !e.target.closest?.('.sheet,.say,#cm,#cs,#ci'))) e.preventDefault(); }, { passive: false });
 function go(v) {
-  closeSheets(); view = v; document.documentElement.classList.toggle('rv', v === 'review'); for (const x of ['games', 'review', 'openings']) { $('v-' + x).hidden = x !== v; $('t-' + x).setAttribute('aria-selected', x === v); }
+  closeSheets(); if (v !== 'review') closeChat(); view = v; document.documentElement.classList.toggle('rv', v === 'review'); for (const x of ['games', 'review', 'openings']) { $('v-' + x).hidden = x !== v; $('t-' + x).setAttribute('aria-selected', x === v); }
   if (v === 'games') drawGames(); if (v === 'openings') drawOpenings(); if (v === 'review' && cur) draw();
 }
 for (const x of ['games', 'review', 'openings']) $('t-' + x).onclick = () => { go(x); scrollTo(0, 0); };
@@ -137,7 +138,7 @@ $('sl').onclick = e => {
   if (same(a, store.get('acct'))) { store.set('acct', null); $('su').value = ''; } store.set('accts', list.filter(x => x !== a)); drawAccounts();
 };
 function autoStart() {
-  drawAccounts();
+  drawAccounts(); $('c-ai').hidden = false; document.querySelector('.ctl').classList.add('ai');
   $('auto').hidden = false; $('get').hidden = true; $('pgnbox').open = false; const a = store.get('acct'); if (a) { $('ss').value = a.site; $('su').value = a.u; }
   $('sb').onclick = () => sync(); $('so').onclick = () => sync(true); $('su').onkeydown = e => { if (e.key === 'Enter') sync(); };
   if (a) sync(); document.addEventListener('visibilitychange', () => { if (!document.hidden && store.get('acct') && Date.now() - lastSync > 12e4) sync(); });
@@ -210,7 +211,7 @@ function graph() {
 }
 function draw() {
   const g = cur, pl = c => [(c === 'w' ? g.w : g.b), (c === 'w' ? g.we : g.be)], ac = rated?.acc || [];
-  board(); $('smp').hidden = !sample;
+  board(); $('smp').hidden = !sample; chatTitle();
   for (const [id, c] of [['top', flip ? 'w' : 'b'], ['bot', flip ? 'b' : 'w']]) { const [n, e] = pl(c), v = ac[c === 'w' ? 0 : 1]; $('p' + id).textContent = n + (e ? ` (${e})` : ''); $('a' + id).textContent = v != null ? `${v} accuracy` : ''; }
   const s = scoreNow(), end = new Chess(position()), pct = s == null ? 50 : win(s); $('bar').className = flip ? 'f' : ''; $('bar').firstChild.style.height = pct + '%';
   const lab = $('bar').lastChild, wh = (s ?? 0) >= 0; lab.textContent = s == null ? '' : end.isCheckmate() ? '#' : isMate(s) ? show(s) : (Math.abs(s) / 100).toFixed(Math.abs(s) >= 1000 ? 0 : 1); lab.style.cssText = `${wh !== flip ? 'bottom' : 'top'}:0;color:${wh ? '#0f1a3d' : '#fff'}`;
@@ -225,12 +226,12 @@ function draw() {
   const url = /^https:\/\/(www\.)?(chess\.com|lichess\.org)\/\S+$/.test(g.link) ? ` · <a href="${esc(g.link)}" target="_blank" rel="noopener">Original game</a>` : '';
   $('meta').innerHTML = esc([g.date.replace(/\.+$/, ''), g.eco, g.res].filter(Boolean).join(' · ')) + url + (rated ? '<br>Accuracy uses Lichess’s published formula, so it won’t match chess.com exactly.' : '');
 }
-function to(p) { closeSheets(); line = sel = null; ply = Math.max(0, Math.min(hist.length, p)); draw(); }
+function to(p) { closeSheets(); if (!hist.length) return; line = sel = null; ply = Math.max(0, Math.min(hist.length, p)); draw(); }
 const step = d => { if (line) { const i = line.i + d; if (i < 0) return to(line.at); if (i <= line.mv.length) { line.i = i; sel = null; probe(); draw(); } } else to(ply + d); };
 $('c-first').onclick = () => to(0); $('c-last').onclick = () => to(hist.length); $('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); $('c-flip').onclick = () => { flip = !flip; draw(); };
 $('c-moves').onclick = () => openSheet('sh-moves'); $('c-acc').onclick = () => openSheet('sh-acc');
 $('c-key').onclick = () => { if (!rated) return; const ks = rated.moves.map((m, i) => ['brilliant', 'great', 'mistake', 'miss', 'blunder'].includes(m.k) ? i + 1 : 0).filter(Boolean); if (ks.length) to(ks.find(p => p > ply) ?? ks[0]); };
-addEventListener('keydown', e => { if (view !== 'review' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'Escape') return closeSheets(); const f = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), Home: () => to(0), End: () => to(hist.length), f: () => { flip = !flip; draw(); } }[e.key]; if (f) { e.preventDefault(); f(); } });
+addEventListener('keydown', e => { if (view !== 'review' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'Escape') { closeSheets(); return closeChat(); } const f = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), Home: () => to(0), End: () => to(hist.length), f: () => { flip = !flip; draw(); } }[e.key]; if (f) { e.preventDefault(); f(); } });
 $('mv').onclick = e => { const b = e.target.closest('[data-p]'); if (b) to(+b.dataset.p); };
 $('acc').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const ks = rated.moves.map((m, i) => m.k === b.dataset.k && hist[i].color === b.dataset.c ? i + 1 : 0).filter(Boolean); if (ks.length) to(ks.find(p => p > ply) ?? ks[0]); };
 $('gr').onclick = e => { const r = $('gr').getBoundingClientRect(); to(Math.round((e.clientX - r.left) / r.width * hist.length)); };
@@ -276,6 +277,71 @@ async function review(list) {
 $('run').onclick = () => { closeSheets(); const g = cur; rated = null; g.a = null; draw(); review([g]); };
 $('all').onclick = () => busy ? halt() : review(games.filter(g => !g.a));
 $('lvl').value = store.get('lvl', '80000'); $('lvl').onchange = e => store.set('lvl', e.target.value);
+/* ---------- Ask AI ---------- */
+let talk = [], talkOf = null, thinking = false; const lines = [];
+let big = false; const closeChat = () => { $('chat').hidden = true; big = false; document.documentElement.classList.remove('chatting'); };
+const grow = on => { big = on; $('ch').textContent = on ? 'Board' : 'Expand'; $('ch').setAttribute('aria-label', on ? 'Show the board' : 'Expand chat'); placeChat(); };
+// The move on the board now, whether from the game or from a line being tried.
+function subject() {
+  const m = line ? (line.i ? line.mv[line.i - 1] : line.at ? hist[line.at - 1] : null) : hist[ply - 1], inLine = line && line.i > 0, p = line && !line.i ? line.at : ply;
+  const after = position(), before = m ? m.before : after, r = !inLine && p ? rated?.moves[p - 1] : null, o = m && book.get(key(m.after)), n = m && m.before.split(' ')[5] + (m.color === 'w' ? '. ' : '… ');
+  return { san: m?.san, label: m ? n + m.san : 'the start', before, after, at: line ? line.at : ply, evalBefore: !inLine && p ? cur.a?.[p - 1] : null, evalAfter: !inLine ? cur.a?.[p] : null,
+    rating: r && KINDS[r.k][0], info: { white: cur.w, black: cur.b, whiteElo: cur.we, blackElo: cur.be, result: cur.res, playerAsking: { w: 'White', b: 'Black' }[mine(cur)] || 'unknown', opening: o?.[2] || cur.on || 'none', moveBy: m ? (m.color === 'w' ? 'White' : 'Black') : null,
+      rating: r ? KINDS[r.k][0] : inLine ? 'none: this move was tried in analysis, not played in the game' : 'not reviewed yet', winChanceLost: r ? Math.round(r.loss) : undefined,
+      gameMovesSoFar: hist.slice(0, inLine ? line.at : p).map(x => x.san).join(' '), ...(inLine ? { triedInstead: line.mv.slice(0, line.i).map(x => x.san).join(' ') } : {}) } };
+}
+function chatTitle() { if ($('chat').hidden || !cur) return; const s = subject(); $('ct').textContent = s.san ? s.label + (s.rating ? ' · ' + s.rating : '') : 'Start of the game'; if (!talk.length && $('cs').hidden) drawChat(); }
+function prose(t, base) {
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[\[\s*(before|after)\s*:\s*([^\]]+?)\s*\]\]/gi, (_, w, mv) => {
+    const fen = w.toLowerCase() === 'before' ? base.before : base.after, r = sans(fen, mv.replace(/&#\d+;/g, '').replace(/\d+\.+/g, ' ').trim().split(/\s+/)); if (!r.list.length) return mv;
+    lines.push({ fen, list: r.list, at: base.at, game: base.game }); return `<button data-line="${lines.length - 1}">▶\uFE0E ${esc(r.list.join(' '))}</button>`; });
+  let h = '', ul = false; for (const l of t.split('\n')) { const b = /^\s*[-*•]\s+(.*)/.exec(l); if (b) { if (!ul) h += '<ul>'; ul = true; h += `<li>${inline(b[1])}</li>`; } else { if (ul) h += '</ul>'; ul = false; if (l.trim()) h += `<p>${inline(l.replace(/^#+\s*/, ''))}</p>`; } }
+  return h + (ul ? '</ul>' : '');
+}
+function drawChat(note) {
+  const s = subject(), bad = ['Inaccuracy', 'Mistake', 'Blunder', 'Miss'].includes(s.rating);
+  const tips = !s.san ? ['What should I aim for in this opening?'] : [s.rating ? `Why is this ${/^[AEIOU]/.test(s.rating) ? 'an' : 'a'} ${s.rating.toLowerCase()} move?`.replace(/(inaccuracy|mistake|blunder|miss) move/, '$1') : 'Is this a good move?', bad ? 'What was better, and why?' : 'What is the idea behind it?', 'What should the plan be now?'];
+  lines.length = 0;
+  $('cm').innerHTML = talk.map(m => m.role === 'user' ? `<div class="m u"><small>${esc(m.about)}</small>${esc(m.text)}</div>` : `<div class="m">${prose(m.text, m.base)}</div>`).join('') +
+    (note ? `<div class="m e ${note.bad ? 'err' : 'mute'}">${esc(note.text)}</div>` : '') + (thinking ? '' : `<div class="sg">${tips.map(t => `<button data-ask="${esc(t)}">${esc(t)}</button>`).join('')}</div>`);
+  showLatest(); $('cb').disabled = thinking;
+}
+function settings(on) {
+  const has = !!store.get('gkey', ''); $('cs').hidden = !on; $('cm').hidden = $('cf').hidden = on; $('cd').hidden = !has; $('ck').value = ''; $('ck').placeholder = has ? 'Key saved. Paste a new one to replace it' : 'Paste your key'; $('ce').textContent = ''; $('cq').value = store.get('gmode', 'fast'); $('cg').textContent = on && has ? 'Back' : 'Settings';
+  if (!on) drawChat();
+}
+function openChat() { closeSheets(); if (talkOf !== cur) { talk = []; talkOf = cur; } $('chat').hidden = false; document.documentElement.classList.add('chatting'); grow(false); settings(!store.get('gkey', '')); chatTitle(); }
+// On phones the chat sits under the board; with the keyboard up it fills what is left of the screen.
+function placeChat() {
+  const c = $('chat'), v = window.visualViewport; if (c.hidden) return; if (!fixed.matches) { c.style.top = c.style.bottom = ''; return; }
+  const typing = v && v.height < innerHeight * .8, b = document.querySelector('.bx').getBoundingClientRect().bottom + 4, side = innerWidth > innerHeight;
+  c.style.top = (typing ? v.offsetTop : side || big ? 0 : Math.min(b, innerHeight - 260)) + 'px'; c.style.bottom = (typing ? Math.max(0, innerHeight - v.offsetTop - v.height) : 0) + 'px'; c.style.left = side && !typing && !big ? '46%' : ''; showLatest();
+}
+// Start at the newest question, so a long answer is read from its first line.
+const showLatest = () => { const u = [...$('cm').querySelectorAll('.m.u')].pop(); $('cm').scrollTop = u ? u.offsetTop - $('cm').offsetTop - 8 : 0; };
+visualViewport?.addEventListener('resize', placeChat); visualViewport?.addEventListener('scroll', placeChat); addEventListener('resize', placeChat);
+async function send(q) {
+  q = q.trim().slice(0, 1000); if (!q || thinking) return; const g = cur, s = subject(), base = { before: s.before, after: s.after, at: s.at, game: g }, mineTalk = talk;
+  const history = talk.map(m => ({ role: m.role, text: m.role === 'user' ? `(About ${m.about}) ${m.text}` : m.text })); talk.push({ role: 'user', text: q, about: s.label }); thinking = true; $('ci').value = '';
+  const status = t => { if (talk === mineTalk) drawChat({ text: t }); }; let note;
+  try { const text = await ask({ key: store.get('gkey', ''), mode: store.get('gmode', 'fast'), ctx: s, history, question: q, score, status }); mineTalk.push({ role: 'model', text, base }); }
+  catch (e) { mineTalk.pop(); $('ci').value = q; note = { text: e.message, bad: true }; }
+  thinking = false; if (talk === mineTalk) drawChat(note);
+}
+$('c-ai').onclick = openChat; $('ch').onclick = () => grow(!big); $('cx').onclick = closeChat; $('cp').onclick = () => step(-1); $('cn').onclick = () => step(1);
+$('cg').onclick = () => { if ($('cs').hidden) settings(true); else if (store.get('gkey', '')) settings(false); };
+$('cq').onchange = e => store.set('gmode', e.target.value); $('cd').onclick = () => { store.set('gkey', ''); settings(true); $('ce').textContent = 'Key removed.'; };
+$('cv').onclick = async () => {
+  const k = $('ck').value.trim(), say = (t, bad) => { $('ce').textContent = t; $('ce').className = bad ? 'err' : ''; }; if (!k) return say('Paste your key first.', true); if (/[^\x21-\x7e]/.test(k)) return say('That doesn’t look like a key. Copy it again without spaces.', true);
+  $('cv').disabled = true; say('Checking the key…'); try { await testKey(k); if (store.set('gkey', k)) settings(false); else say('This browser wouldn’t save the key. Check that it isn’t in private mode or out of storage.', true); } catch (e) { say(e.message, true); } $('cv').disabled = false;
+};
+$('ck').onkeydown = e => { if (e.key === 'Enter') $('cv').click(); };
+$('cf').onsubmit = e => { e.preventDefault(); send($('ci').value); }; $('ci').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($('ci').value); } };
+$('cm').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; if (b.dataset.ask) return send(b.dataset.ask);
+  const l = lines[b.dataset.line]; if (!l || l.game !== cur) return; if (big) grow(false); line = { at: l.at, fens: [l.fen], mv: [], sc: [], best: [], i: 0 }; for (const s of l.list) { const m = new Chess(line.fens[line.i]).move(s); push(m); } line.i = 1; sel = null; probe(); draw();
+};
+
 new ResizeObserver(() => cur && view === 'review' && graph()).observe($('gr'));
 
 /* ---------- start ---------- */
