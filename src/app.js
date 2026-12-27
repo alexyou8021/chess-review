@@ -110,6 +110,27 @@ async function get(url, headers) {
 // chess.com's delivery network can hand out a copy of the current month that is minutes old, hiding a game just finished.
 // A time in the address asks for the current one; it changes every 15 seconds, so quick repeats still share an answer.
 const fresh = m => { const d = new Date(); return m === `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}` ? '?t=' + Math.floor(d / 15000) : ''; };
+// After you open the app, come back to it or tap Get, keep looking for a game you just finished:
+// every 20 seconds for up to 10 minutes, only while the app is on screen, stopping as soon as one arrives.
+let watch = 0, watchEnd = 0;
+function startWatch() { watchEnd = Date.now() + 6e5; clearTimeout(watch); watch = setTimeout(look, 2e4); }
+async function look() {
+  if (!player || document.hidden || Date.now() > watchEnd) { if ($('sm').textContent.startsWith('Watching')) $('sm').textContent = upToDate(); return; }
+  const who = player, id = idOf(who); let n = 0;
+  if (!syncing) try {
+    if (who.site === 'chess') {
+      const d = new Date(), m = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`, seen = new Set(all.filter(g => g.own.includes(id)).map(g => g.link));
+      const g = (await (await get(`https://api.chess.com/pub/player/${encodeURIComponent(who.u.toLowerCase())}/games/${m}${fresh(m)}`)).json()).games;
+      n = await add(g.filter(x => x.pgn && x.rules === 'chess' && !seen.has(/\[Link "([^"]+)"\]/.exec(x.pgn)?.[1])).map(x => x.pgn).join('\n\n'), id);
+    } else n = await add(await (await get(`https://lichess.org/api/games/user/${encodeURIComponent(who.u)}?max=5`, { Accept: 'application/x-chess-pgn' })).text(), id);
+  } catch (e) { console.warn('watching', e); }
+  if (player && idOf(player) === id) { $('sm').className = ''; if (n) { $('sm').textContent = `Added ${n} new ${n === 1 ? 'game' : 'games'}.`; return; } }
+  watch = setTimeout(look, 2e4);
+}
+function upToDate() { // how old is the newest game we have?
+  const t = Date.parse((games[0]?.end || '').replace(/^(\d+)\.(\d+)\.(\d+) /, '$1-$2-$3T') + 'Z'), m = Math.round((Date.now() - t) / 6e4);
+  return 'You’re up to date.' + (m >= 0 && m < 1440 ? ` Latest game ended ${m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' hr ago'}.` : '');
+}
 async function sync(older) {
   const u = $('su').value.trim(), site = $('ss').value; if (!u) return; if (syncing) { again = !older; return; }
   const known = accounts().find(a => same(a, { site, u })), who = known || { site, u }, id = idOf(who), st = store.get('sync', {})[id] || {}, say = (t, bad) => { $('sm').textContent = t; $('sm').className = bad ? 'err' : ''; };
@@ -146,7 +167,7 @@ async function sync(older) {
       if (d.length) st.first = Math.min(st.first || Infinity, ...d); if (!older) st.last = t0 - 6 * 36e5; if (older || !('more' in st)) st.more = d.length >= 200;
     }
     if (accounts().some(a => same(a, who))) store.set('sync', { ...store.get('sync', {}), [id]: st }); lastSync = Date.now();
-    say(n ? `Added ${n} new ${n === 1 ? 'game' : 'games'}.` : older ? 'No older games found.' : 'You’re up to date.');
+    say(n ? `Added ${n} new ${n === 1 ? 'game' : 'games'}.` : older ? 'No older games found.' : 'Watching for new games. ' + upToDate().replace(/^You’re up to date\. ?/, '')); if (!older) startWatch();
   } catch (e) { failed = true; say(e.message, true); }
   $('so').textContent = older && failed ? 'Couldn’t load older games. Try again' : 'Load older games'; if (older && n) limit += PAGE;
   syncing = false; $('sb').disabled = $('so').disabled = false; if (view === 'games') drawGames();
@@ -169,7 +190,7 @@ function autoStart(quiet) {
   drawAccounts(); $('c-ai').hidden = false;
   $('auto').hidden = false; const a = player; if (a) usePlayer(a);
   $('sb').onclick = () => sync(); $('so').onclick = () => sync(true); $('su').onkeydown = e => { if (e.key === 'Enter') sync(); };
-  if (a && !quiet) sync(); document.addEventListener('visibilitychange', () => { if (!document.hidden && player && Date.now() - lastSync > 12e4) { usePlayer(player); sync(); } });
+  if (a && !quiet) sync(); document.addEventListener('visibilitychange', () => { if (!document.hidden && player && Date.now() - lastSync > 1e4) { usePlayer(player); sync(); } });
 }
 
 /* ---------- openings ---------- */
