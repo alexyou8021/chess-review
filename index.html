@@ -38,7 +38,7 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 nav{display:flex;gap:4px}nav button{background:none;color:#cfd9fb;border-radius:10px 10px 0 0}nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 main{padding-block:20px 48px}
 #rev{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-@media(min-width:860px) and (min-height:501px){#c-moves,#c-acc,.shh button{display:none}#rev{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:32px}}
+@media(min-width:860px) and (min-height:501px){#c-moves,#c-acc,.sheet:not(.modal) .shh button{display:none}#rev{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:32px}}
 .pl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;align-items:baseline}.pl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bw{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px}
 #bar{background:#26304f;border-radius:4px;overflow:hidden;position:relative;border:1px solid var(--line)}#bar i{position:absolute;inset-inline:0;bottom:0;background:#fff;transition:height .25s}#bar.f i{bottom:auto;top:0}
@@ -52,6 +52,7 @@ main{padding-block:20px 48px}
 #bd .bdg{position:absolute;z-index:3;right:-6%;top:-6%;width:44%;height:44%;font-size:clamp(11px,2.6vw,15px);box-shadow:0 1px 3px #0006}
 .ctl{display:grid;gap:6px;margin-top:10px}.cr{display:flex;gap:6px}.ctl button{flex:1 1 0;padding:4px;font-size:15px}.c2 button{flex:1 1 auto;white-space:nowrap}
 .say{background:var(--soft);border-radius:12px;padding:14px;display:flex;gap:12px}.say b{font-size:17px}.say button{background:var(--bg);margin-top:8px}
+.say{flex-wrap:wrap}.say>div:not(.opt){flex:1 1 0}.opt{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.say .opt button{margin:0;min-height:46px;padding:3px 2px;background:var(--bg);display:grid;gap:0;line-height:1.25;font-size:15px;justify-items:center;border:2px solid transparent}.say .opt button.me{border-color:#e08a00}.say .opt small{font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap}
 .side{display:grid;gap:18px;align-content:start}
 .op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}.op div{padding:12px}.op div+div{background:#26304f;color:#fff}.op span{font-size:14px;display:block;opacity:.8}.op b{display:block;line-height:1.25}
 #gr{width:100%;height:110px;display:block;border-radius:8px;cursor:pointer;background:#26304f}
@@ -59,7 +60,7 @@ main{padding-block:20px 48px}
 .acc button:not(:disabled){text-decoration:underline;text-underline-offset:3px}
 #mv{max-height:300px;overflow:auto;display:grid;grid-template-columns:38px 1fr 1fr;gap:2px;position:relative}#mv span.n{color:var(--mute);padding:7px 0}#mv button{justify-content:flex-start;background:none;min-height:38px;padding:4px 8px;gap:6px}#mv button.on{background:var(--act);color:var(--acti)}#mv .bdg{width:20px;height:20px;font-size:11px}
 .pg{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pg i{display:block;height:100%;background:var(--act)}
-.sheet{display:grid;gap:14px;align-content:start}.shh{display:flex;justify-content:space-between;align-items:center}
+.sheet{display:grid;gap:14px;align-content:start}.modal{display:none}.sheet.modal.open{display:grid;position:fixed;z-index:30;inset:auto;left:50%;top:20%;transform:translateX(-50%);width:min(440px,92vw);background:var(--bg);padding:20px;border-radius:16px;box-shadow:0 0 0 100vmax #0008}.shh{display:flex;justify-content:space-between;align-items:center}
 /* Phones: the Review tab is one fixed screen. Moves and accuracy open on top of it. */
 @media(max-width:859.98px),(max-height:500.98px){
 .rv,.rv body{height:100%;overflow:hidden;overscroll-behavior:none}.rv body{position:fixed;inset:0;height:100vh;height:100dvh;display:flex;flex-direction:column;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
@@ -67,11 +68,11 @@ main{padding-block:20px 48px}
 .rv .top{flex:none}.rv main,.rv #v-review,.rv #rev{min-height:0}.rv main{flex:1;width:100%;padding-block:6px 10px;display:flex}.rv #v-review{flex:1;display:flex}.rv #rev{flex:1;display:flex;flex-direction:column;gap:0}.rv #rev>div,.rv .side{display:contents}
 .rv .pl{padding:2px 0;flex:none;font-size:15px}
 .rv .bx{flex:0 1 calc(100vw - 60px);min-height:180px;container-type:size;display:flex;justify-content:center}.rv .bw{width:min(100cqw,100cqh + 28px);height:min(100cqh,100cqw - 28px)}
-.rv .pl:nth-of-type(3){order:1}.rv .say{order:2;flex:1 0 118px;overflow-y:auto;touch-action:pan-y;padding:10px 12px;position:relative;margin-top:4px;font-size:15px;line-height:1.35}.rv .un .say{flex-basis:70px}
-.rv .say b{display:block;font-size:16px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv .say>div{flex:1}.rv .say .bdg{margin-top:4px}.rv .say .mute{display:none}.rv .say:has(button) b{padding-right:112px}.rv .say button{position:absolute;right:8px;top:8px;margin:0;min-height:32px;padding:4px 12px;font-size:14px}
+.rv .pl:nth-of-type(3){order:1}.rv .say{order:2;flex:1 0 118px;align-content:flex-start;gap:4px 12px;overflow-y:auto;touch-action:pan-y;padding:10px 12px;position:relative;margin-top:4px;font-size:15px;line-height:1.35}.rv .un .say{flex-basis:70px}
+.rv .say b{display:block;font-size:16px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv .say .bdg{margin-top:4px}.rv .say:has(.opt) b{line-height:28px}.rv .say:has(.opt) .bdg{margin-top:2px}.rv .say:has(.opt) p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv .say .opt button{min-height:44px;padding-block:0}.rv .say .mute{display:none}.rv .say:has(>div:not(.opt) button) b{padding-right:112px}.rv .say>div:not(.opt) button{position:absolute;right:8px;top:8px;margin:0;min-height:32px;padding:4px 12px;font-size:14px}
 .rv #runhere{order:3;flex:none}.rv #runhere #runbox{margin-top:8px}.rv #prog{order:3;flex:none;margin-top:8px}.rv .ctl{order:4;flex:none;margin-top:8px}.rv .ctl button{min-height:44px}
 .sheet{display:none}.sheet.open{display:grid;position:fixed;inset:0;z-index:10;background:var(--bg);padding:0 16px 28px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}.shh{position:sticky;top:0;background:var(--bg);padding-block:10px;z-index:1}#mv{max-height:none}}
-@media(max-height:600px) and (orientation:portrait){.rv .say{flex-basis:98px;font-size:14px;padding-block:6px}.rv .ctl button{min-height:40px}}
+@media(max-height:600px) and (orientation:portrait){.rv .say{flex-basis:98px;font-size:14px;padding-block:6px}.rv .say:has(.opt){flex-basis:108px}.rv .ctl button{min-height:40px}}
 @media(max-height:500.98px) and (orientation:landscape){.rv #rev{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;column-gap:16px}.rv #rev>div>*,.rv .side>*:not(.sheet){grid-column:2;order:0}.rv #rev .bx{grid-column:1;grid-row:1/7;width:calc(100dvh - 40px);min-height:0}.rv .say{min-height:0}.rv main{max-width:none}}
 #chat{position:fixed;z-index:20;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);right:16px;bottom:16px;width:min(440px,calc(100vw - 32px));height:min(640px,calc(100vh - 32px));border-radius:16px;overflow:hidden;box-shadow:0 8px 30px #0005;user-select:text;-webkit-user-select:text}
 .ch{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);flex:none}.ch b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch button{min-height:40px;min-width:40px;padding:4px 10px;font-size:15px}
@@ -95,7 +96,7 @@ main{padding-block:20px 48px}
 <div id="runhere"><div id="runbox"><button class="go" id="run" style="width:100%">Review game</button></div></div>
 <div id="prog" hidden><p id="progt" class="mute"></p><div class="pg"><i></i></div></div>
 <div class="sheet" id="sh-moves"><div class="shh"><h2>Moves</h2><button data-close>Close</button></div><div id="mv"></div></div>
-<div class="sheet" id="sh-acc"><div class="shh"><h2>Accuracy</h2><button data-close>Close</button></div><table class="acc" id="acc"></table><svg id="gr" role="img" aria-label="Evaluation graph"></svg><div class="op" id="op"></div><p class="mute" id="meta"></p></div></div></div></section>
+<div class="sheet" id="sh-acc"><div class="shh"><h2>Accuracy</h2><button data-close>Close</button></div><table class="acc" id="acc"></table><svg id="gr" role="img" aria-label="Evaluation graph"></svg><div class="op" id="op"></div><p class="mute" id="meta"></p><button id="ld" hidden>Disconnect Lichess</button></div></div></div></section>
 <style>
 .add{display:grid;gap:7px;background:var(--soft);border-radius:12px;padding:10px;margin-block:0 18px}.im{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}.im select{padding-inline:8px 4px}.im button{padding-inline:14px}#sm{font-size:14px;line-height:18px}#sm:empty{display:none}.add button:not(.go){background:var(--bg)}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 130px}
@@ -116,6 +117,7 @@ a.g{display:grid;text-decoration:none;color:inherit}#lv h3{margin-bottom:2px}#lv
 <div id="sr" hidden><div id="sl" role="group" aria-label="Showing games for"></div><button id="pb">Paste game</button></div><div id="px" hidden><p class="mute">In chess.com, open the game, tap Share and copy the PGN. Then paste it here.</p><textarea id="pt" rows="2" aria-label="Game PGN" placeholder="Paste the PGN"></textarea></div><p id="sm" role="status"></p></div>
 <h2 id="gh"></h2><p class="mute" id="gs"></p><div class="bar2"><input id="q" type="search" placeholder="Search player or opening" aria-label="Search games"></div><div id="lv"></div><div id="gl"></div><button id="more" style="width:100%">Show more</button><button id="so" style="width:100%" hidden>Load older games</button></section>
 <section id="v-openings" hidden><button id="ok" hidden>← All openings</button><h2 id="oh"></h2><p class="mute" id="os"></p><div class="two" id="ot"></div><div id="ol"></div><button id="om" style="width:100%" hidden>Show more</button></section>
+<div class="sheet modal" id="sh-pop"><div class="shh"><h2>What people play</h2><button data-close>Close</button></div><p>See how often people choose each move, from billions of public games on Lichess.</p><p>Lichess asks for a free sign-in to share these numbers. This app gets no access to your account: it can only read public data.</p><button class="go" id="lc">Connect Lichess</button><p id="le" class="err" role="status"></p></div>
 <div id="chat" role="dialog" aria-label="Ask AI" hidden><div class="ch"><b id="ct"></b><button id="cp" aria-label="Previous move">◀&#xFE0E;</button><button id="cn" aria-label="Next move">▶&#xFE0E;</button><button id="ch" aria-label="Expand chat">Expand</button><button id="cg">Settings</button><button id="cx" aria-label="Close chat">✕</button></div>
 <div id="cs" hidden><p><b>Connect Google Gemini</b></p><p>The AI uses your own free Google key. Create one, copy it, then come back and paste it below. You only do this once in this browser.</p><a class="btn go" id="cl" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key from Google</a>
 <label for="ck">Gemini key<input id="ck" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label><button class="go" id="cv">Save key</button><p id="ce" role="status"></p>
@@ -3637,20 +3639,25 @@ var pool = [];
 var size = (navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1;
 var starting = 0;
 var lastErr;
+function finished(depths, black) {
+  const rounds = depths.filter(Boolean).map((r) => r.filter(Boolean)).filter((r) => new Set(r.map((l) => l.pv[0])).size === r.length), most = Math.max(0, ...rounds.map((r) => r.length));
+  const best = rounds.filter((r) => r.length === most).at(-1) || [];
+  return black ? best.sort((a, b) => a.s - b.s) : best.sort((a, b) => b.s - a.s);
+}
 function run(e, job) {
   e.busy = true;
-  const lines2 = [], black = job.fen.split(" ")[1] === "b";
+  const depths = [], black = job.fen.split(" ")[1] === "b";
   e.w.onmessage = ({ data }) => {
     if (typeof data !== "string") return;
     if (data.startsWith("info") && data.includes(" pv ")) {
-      const k = +(/multipv (\d+)/.exec(data)?.[1] || 1) - 1, m = /score (cp|mate) (-?\d+)/.exec(data);
+      const k = +(/multipv (\d+)/.exec(data)?.[1] || 1) - 1, d = +/ depth (\d+)/.exec(data)?.[1] || 0, m = /score (cp|mate) (-?\d+)/.exec(data);
       if (!m || /upperbound|lowerbound/.test(data)) return;
       let s = +m[2];
       if (m[1] === "mate") s = s > 0 ? 1e5 - s : -1e5 - s;
-      lines2[k] = { s: black ? -s : s, pv: data.split(" pv ")[1].trim().split(" ") };
+      (depths[d] ??= [])[k] ??= { s: black ? -s : s, pv: data.split(" pv ")[1].trim().split(" ") };
     } else if (data.startsWith("bestmove")) {
       e.busy = false;
-      job.ok(lines2.filter(Boolean));
+      job.ok(finished(depths, black));
       pump();
     }
   };
@@ -3663,7 +3670,7 @@ function pump() {
     starting++;
     make().then((e) => {
       starting--;
-      e.w.postMessage("setoption name MultiPV value 2");
+      e.w.postMessage("setoption name MultiPV value 3");
       e.w.postMessage("setoption name Hash value 16");
       pool.push(e);
       pump();
@@ -4020,12 +4027,72 @@ function decode(text, book2) {
   return Object.assign(g, { a, shared: true, pov, ply: ply2 });
 }
 
+// src/people.js
+var HOST = "https://explorer.lichess.ovh/lichess";
+var cache = /* @__PURE__ */ new Map();
+var pauseUntil = 0;
+var b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+var rand2 = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+var here = () => location.origin + location.pathname;
+var client = () => location.host + location.pathname;
+async function connect(store2, back) {
+  const verifier = rand2(), state = rand2();
+  store2.set("lioauth", { verifier, state, back });
+  const challenge = b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  location.href = "https://lichess.org/oauth?" + new URLSearchParams({ response_type: "code", client_id: client(), redirect_uri: here(), code_challenge_method: "S256", code_challenge: challenge, scope: "", state });
+}
+async function finish(store2) {
+  const q = new URLSearchParams(location.search), was = store2.get("lioauth", null);
+  if (!q.has("state") || !(q.has("code") || q.has("error"))) return null;
+  window.history.replaceState(null, "", location.pathname);
+  store2.set("lioauth", null);
+  if (!was || was.state !== q.get("state") || !q.has("code")) return { ok: false, back: was?.back };
+  try {
+    const r = await fetch("https://lichess.org/api/token", { method: "POST", body: new URLSearchParams({ grant_type: "authorization_code", code: q.get("code"), code_verifier: was.verifier, redirect_uri: here(), client_id: client() }) });
+    const t = (await r.json()).access_token;
+    if (!r.ok || !t) throw Error(r.status);
+    store2.set("litoken", t);
+    return { ok: true, back: was.back };
+  } catch (e) {
+    console.warn("lichess sign-in", e);
+    return { ok: false, back: was.back };
+  }
+}
+async function disconnect(store2) {
+  const t = store2.get("litoken", "");
+  store2.set("litoken", "");
+  cache.clear();
+  if (t) fetch("https://lichess.org/api/token", { method: "DELETE", headers: { Authorization: "Bearer " + t } }).catch(() => {
+  });
+}
+var known = (fen) => cache.get(fen);
+async function popularity(fen, store2) {
+  if (cache.has(fen)) return cache.get(fen);
+  const token = store2.get("litoken", "");
+  if (!token || Date.now() < pauseUntil) return null;
+  const r = await fetch(`${HOST}?${new URLSearchParams({ variant: "standard", fen, speeds: "blitz,rapid,classical", moves: 40, topGames: 0, recentGames: 0 })}`, { headers: { Authorization: "Bearer " + token } });
+  if (r.status === 429) {
+    pauseUntil = Date.now() + 6e4;
+    return null;
+  }
+  if (r.status === 401) {
+    store2.set("litoken", "");
+    throw Object.assign(Error("signed out"), { auth: true });
+  }
+  if (!r.ok) throw Error("explorer " + r.status);
+  const j = await r.json(), n = (x) => x.white + x.draws + x.black, total = n(j), share = {}, fix = { e1h1: "e1g1", e1a1: "e1c1", e8h8: "e8g8", e8a8: "e8c8" };
+  for (const m of j.moves) share[/^O-O/.test(m.san) ? fix[m.uci] || m.uci : m.uci] = total ? n(m) / total : 0;
+  const out = { total, share };
+  cache.set(fen, out);
+  return out;
+}
+
 // src/app.js
 var $ = (i) => document.getElementById(i);
 var esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`);
 var badge = (k) => `<span class="bdg" style="background:var(--${k})">${KINDS[k][1]}</span>`;
 var PAGE = 10;
-var NODES = 8e4;
+var NODES = 1e5;
 var full = "";
 var store = { get(k, d) {
   try {
@@ -4386,7 +4453,7 @@ async function sync(older) {
     again = !older;
     return;
   }
-  const known = accounts().find((a) => same(a, { site, u })), who = known || { site, u }, id = idOf(who), st = store.get("sync", {})[id] || {}, say = (t, bad) => {
+  const known2 = accounts().find((a) => same(a, { site, u })), who = known2 || { site, u }, id = idOf(who), st = store.get("sync", {})[id] || {}, say = (t, bad) => {
     $("sm").textContent = t;
     $("sm").className = bad ? "err" : "";
   };
@@ -4394,7 +4461,7 @@ async function sync(older) {
   $("sb").disabled = $("so").disabled = true;
   let n = 0, failed = false;
   if (older) $("so").textContent = "Loading older games…";
-  if (known) usePlayer(known);
+  if (known2) usePlayer(known2);
   try {
     say("Checking for new games…");
     if (site === "chess") {
@@ -4411,7 +4478,7 @@ async function sync(older) {
         want = older ? months.filter((m) => m < st.from).slice(-3) : months.slice(-3);
         st.more = months.some((m) => m < (want[0] || st.from));
       }
-      if (!known) usePlayer(who);
+      if (!known2) usePlayer(who);
       const seen = new Set(all.filter((g) => g.end && g.own.includes(id)).map((g) => g.link));
       for (const m of [...want].reverse()) {
         if (!older) say(`Loading ${m.replace("/", "-")}…`);
@@ -4452,7 +4519,7 @@ async function sync(older) {
         q.set("max", 1e3);
       }
       const t = await (await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { Accept: "application/x-chess-pgn" })).text();
-      if (!known) usePlayer(who);
+      if (!known2) usePlayer(who);
       n = await add(t, id);
       const d = split(t).map((g) => Date.parse(`${(g.h.UTCDate || "").replace(/\./g, "-")}T${g.h.UTCTime || "00:00:00"}Z`)).filter(Boolean);
       if (d.length) st.first = Math.min(st.first || Infinity, ...d);
@@ -4532,11 +4599,11 @@ function autoStart(quiet) {
 var picked = null;
 var shown = PAGE;
 function drawOpenings() {
-  const known = !sample && games.some(mine), sets = [["w", known ? "When you play White" : "Played by White", (g) => g.ow], ["b", known ? "When you play Black" : "Played by Black", (g) => g.ob]];
+  const known2 = !sample && games.some(mine), sets = [["w", known2 ? "When you play White" : "Played by White", (g) => g.ow], ["b", known2 ? "When you play Black" : "Played by Black", (g) => g.ob]];
   const group = ([side2, , name]) => {
     const m = {};
     games.forEach((g, i) => {
-      if (known && mine(g) !== side2) return;
+      if (known2 && mine(g) !== side2) return;
       const r = m[family(name(g) || "No named opening")] ??= { list: [], w: 0, d: 0, x: 0 };
       r.list.push([g, i]);
       const o = outcome(g);
@@ -4553,15 +4620,15 @@ function drawOpenings() {
   $("om").hidden = !one || one.list.length <= shown;
   if (one) {
     $("oh").textContent = picked.name;
-    $("os").textContent = [set[1], count(one.list.length), known && one.w + one.d + one.x ? record(one) : ""].filter(Boolean).join(" · ");
+    $("os").textContent = [set[1], count(one.list.length), known2 && one.w + one.d + one.x ? record(one) : ""].filter(Boolean).join(" · ");
     $("ol").innerHTML = one.list.slice(0, shown).map(row).join("");
     return;
   }
-  $("oh").textContent = known ? "Your openings" : "Openings in these games";
-  $("os").textContent = known ? "Tap an opening to see its games. Green is won, grey is drawn, red is lost." : sample ? "From the sample games. Add yours to see your own." : "";
+  $("oh").textContent = known2 ? "Your openings" : "Openings in these games";
+  $("os").textContent = known2 ? "Tap an opening to see its games. Green is won, grey is drawn, red is lost." : sample ? "From the sample games. Add yours to see your own." : "";
   $("ot").innerHTML = sets.map((s) => `<div><h3>${s[1]}</h3>${Object.entries(group(s)).sort((a, b) => b[1].list.length - a[1].list.length).map(([k, r]) => {
     const c = r.w + r.d + r.x;
-    return `<button class="ob" data-side="${s[0]}" data-name="${esc(k)}"><p><b>${esc(k)}</b><span>${count(r.list.length)}</span></p>${known && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${record(r)}</span>` : ""}</button>`;
+    return `<button class="ob" data-side="${s[0]}" data-name="${esc(k)}"><p><b>${esc(k)}</b><span>${count(r.list.length)}</span></p>${known2 && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${record(r)}</span>` : ""}</button>`;
   }).join("") || '<p class="mute">None yet.</p>'}</div>`).join("");
 }
 var listTop = 0;
@@ -4607,14 +4674,6 @@ var uciSan = (fen, uci2) => {
     return null;
   }
 };
-function pvSans(fen, pv) {
-  const c = new Chess(fen), o = [];
-  try {
-    for (const u of pv) o.push(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san);
-  } catch {
-  }
-  return o;
-}
 function board() {
   const c = new Chess(position()), b = c.board(), last = line ? line.mv[line.i - 1] || (line.at ? hist[line.at - 1] : null) : hist[ply - 1], k = !line && ply && rated?.moves[ply - 1].k;
   const dots = sel ? new Set(c.moves({ square: sel, verbose: true }).map((m) => m.to)) : /* @__PURE__ */ new Set();
@@ -4623,9 +4682,7 @@ function board() {
     const R = flip ? 7 - r : r, F = flip ? 7 - f : f, sq = "abcdefgh"[F] + (8 - R), p = b[R][F], on = last && (sq === last.from || sq === last.to);
     h += `<div data-s="${sq}" class="${(R + F) % 2 ? "d" : "l"}${on ? " hl" : ""}${sq === sel ? " sel" : ""}${dots.has(sq) ? " dot" : ""}">${p ? `<span class="p ${p.color}${p.type}"></span>` : ""}${f === 0 ? `<small class="rk">${8 - R}</small>` : ""}${r === 7 ? `<small class="fl">${"abcdefgh"[F]}</small>` : ""}${k && sq === last.to ? badge(k) : ""}</div>`;
   }
-  let arrow = "";
-  const u = line ? line.best[line.i] : k && ["inaccuracy", "mistake", "blunder", "miss"].includes(k) ? cur.a[ply - 1][1] : null;
-  if (u) {
+  const shaft = (u2, color, stop2) => {
     const xy = (s) => {
       let x2 = "abcdefgh".indexOf(s[0]), y2 = 8 - s[1];
       if (flip) {
@@ -4633,9 +4690,11 @@ function board() {
         y2 = 7 - y2;
       }
       return [x2 + 0.5, y2 + 0.5];
-    }, [x, y] = xy(u), [X, Y] = xy(u.slice(2)), d = Math.hypot(X - x, Y - y), a = (X - x) / d, e = (Y - y) / d, bx = X - a * 0.4, by = Y - e * 0.4;
-    arrow = `<svg viewBox="0 0 8 8"><g opacity=".85" fill="#1f9d55" stroke="#1f9d55"><path d="M${x + a * 0.3} ${y + e * 0.3}L${bx} ${by}" stroke-width=".17"/><path stroke="none" d="M${X} ${Y}L${bx - e * 0.24} ${by + a * 0.24}L${bx + e * 0.24} ${by - a * 0.24}Z"/></g></svg>`;
-  }
+    }, [x, y] = xy(u2), [tx, ty] = xy(u2.slice(2)), d = Math.hypot(tx - x, ty - y), a = (tx - x) / d, e = (ty - y) / d, X = tx - a * stop2, Y = ty - e * stop2, bx = X - a * 0.36, by = Y - e * 0.36;
+    return `<g opacity=".85" fill="${color}" stroke="${color}"><path d="M${x + a * 0.1} ${y + e * 0.1}L${bx} ${by}" stroke-width=".15"/><path stroke="none" d="M${X} ${Y}L${bx - e * 0.22} ${by + a * 0.22}L${bx + e * 0.22} ${by - a * 0.22}Z"/></g>`;
+  };
+  const u = line ? line.best[line.i] : k && ["inaccuracy", "mistake", "blunder", "miss"].includes(k) ? cur.a[ply - 1][1] : null;
+  const arrow = u || last ? `<svg viewBox="0 0 8 8">${last ? shaft(last.from + last.to, "#e08a00", 0.2) : ""}${u ? shaft(u, "#1f9d55", 0) : ""}</svg>` : "";
   $("bd").innerHTML = h + arrow;
 }
 function coach() {
@@ -4652,18 +4711,96 @@ function coach() {
   if (k === "book") t = o?.[2] ? esc(o[2]) + "." : "A known opening move.";
   else if (/#/.test(m.san)) t = "Checkmate.";
   else if (k === "brilliant") t = "A sacrifice that works.";
-  else if (k === "great") t = "The one move that keeps the position. The next best choice was clearly worse.";
+  else if (k === "great") t = "The only move that keeps the position.";
   else if (k === "best") t = "The engine’s first choice.";
   else {
     const bad = !["excellent", "good"].includes(k), rep = cur.a[ply][1] && uciSan(m.after, cur.a[ply][1]);
     t = "";
     if (isMate(s0) && s0 * side2 > 0 && !(isMate(s1) && s1 * side2 > 0)) t = `This misses mate in ${1e5 - Math.abs(s0)}. `;
     else if (isMate(s1) && s1 * side2 < 0 && !(isMate(s0) && s0 * side2 < 0)) t = `This allows mate in ${1e5 - Math.abs(s1)}, starting with ${esc(rep?.san)}. `;
-    else if (k === "miss") t = "The last move gave you a chance, and this lets it go. ";
+    else if (k === "miss") t = "You had a chance here and let it go. ";
     else if (bad && rep) t = `The strongest reply is ${esc(rep.san)}. `;
-    if (bm) t += bad ? `Better was ${esc(pvSans(m.before, pv.split(" ")).slice(0, 5).join(" "))}.` : `${esc(bm.san)} was slightly better.`;
+    if (bm && !bad) t += `${esc(bm.san)} was slightly better.`;
+    else if (!t) t = `${esc(bm?.san || "")} was better.`;
   }
-  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p><p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !["book", "best", "great", "brilliant"].includes(k) ? '<button data-a="best">Best line</button>' : ""}</div>`;
+  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p><p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !["book", "best", "great", "brilliant"].includes(k) ? '<button data-a="best">Best line</button>' : ""}</div>${choices(ply - 1)}`;
+}
+var pct = (x) => x >= 0.01 ? Math.round(x * 100) + "%" : x ? "<1%" : "0%";
+var brief = (s) => isMate(s) || Math.abs(s) < 1e3 ? show(s) : show(s).replace(/\.\d$/, "");
+var working = /* @__PURE__ */ new Set();
+var popTimer = 0;
+function choices(i) {
+  const m = hist[i], me = mine(cur) || (cur.shared ? cur.pov : null);
+  if (!cur.a || me && m.color !== me) return "";
+  const list = cur.a[i][4], fen = fens[i];
+  if (!list) {
+    findChoices(cur, i, fen);
+    return '<div class="opt"><button disabled><span>…</span><small>Finding options</small></button></div>';
+  }
+  const token = store.get("litoken", ""), pop = known(fen), played = m.from + m.to + (m.promotion || ""), seen = (u) => !token ? "" : !pop ? " · …" : pop.total ? " · " + pct(pop.share[u] || 0) : "";
+  if (token && !pop) {
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => loadPopular(fen), 350);
+  }
+  const cell = (u, s) => {
+    const x = uciSan(fen, u);
+    return x ? `<button data-opt="${u}" class="${u === played ? "me" : ""}" aria-label="${esc(x.san)}${u === played ? ", the move played" : ""}"><span>${esc(x.san)}</span><small>${brief(s)}${seen(u)}</small></button>` : "";
+  };
+  let h = list.map(([u, s]) => cell(u, s)).join("");
+  if (!list.some(([u]) => u === played)) h += cell(played, cur.a[i + 1][0]);
+  if (!token) h += '<button data-a="people"><span>Played</span><small>Show %</small></button>';
+  else if (pop && !pop.total) h += "<button disabled><span>New</span><small>No games yet</small></button>";
+  return `<div class="opt">${h}</div>`;
+}
+async function findChoices(g, i, fen) {
+  const id = g.id + i;
+  if (working.has(id)) return;
+  working.add(id);
+  try {
+    const r = await score(fen, NODES, true);
+    if (g.a) {
+      g.a[i][4] = r[4];
+      save();
+    }
+  } catch {
+    return;
+  } finally {
+    working.delete(id);
+  }
+  if (cur === g && !line && view === "review" && ply === i + 1) draw();
+}
+async function loadPopular(fen) {
+  const at = () => !line && view === "review" && ply && fens[ply - 1] === fen;
+  if (!at()) return;
+  try {
+    if (await popularity(fen, store) && at()) draw();
+  } catch (e) {
+    console.warn("popularity", e);
+    if (e.auth && at()) draw();
+  }
+}
+var returnTo = () => ({ id: cur?.id, ply, hash: cur?.shared ? location.hash : "" });
+$("lc").onclick = () => connect(store, returnTo()).catch(() => {
+  $("le").textContent = "Could not open Lichess from this page.";
+});
+$("ld").onclick = () => {
+  disconnect(store);
+  closeSheets();
+  draw();
+};
+async function lichessReturn() {
+  const r = await finish(store);
+  if (!r) return;
+  if (r.back?.hash) window.history.replaceState(null, "", location.pathname + r.back.hash);
+  const g = games.find((x) => x.id === r.back?.id);
+  if (g) {
+    open(g, r.back.ply);
+    go("review");
+  }
+  if (!r.ok) {
+    $("le").textContent = "Lichess sign-in didn’t finish. Try again.";
+    $("sh-pop").classList.add("open");
+  }
 }
 function graph() {
   const s = $("gr"), a = cur.a, W = s.clientWidth || 300, H = 110;
@@ -4683,9 +4820,9 @@ function draw() {
     $("p" + id).textContent = n + (e ? ` (${e})` : "");
     $("a" + id).textContent = v != null ? `${v} accuracy` : "";
   }
-  const s = scoreNow(), end = new Chess(position()), pct = s == null ? 50 : win(s);
+  const s = scoreNow(), end = new Chess(position()), pct2 = s == null ? 50 : win(s);
   $("bar").className = flip ? "f" : "";
-  $("bar").firstChild.style.height = pct + "%";
+  $("bar").firstChild.style.height = pct2 + "%";
   const lab = $("bar").lastChild, wh = (s ?? 0) >= 0;
   lab.textContent = s == null ? "" : end.isCheckmate() ? "#" : isMate(s) ? show(s) : (Math.abs(s) / 100).toFixed(Math.abs(s) >= 1e3 ? 0 : 1);
   lab.style.cssText = `${wh !== flip ? "bottom" : "top"}:0;color:${wh ? "#0f1a3d" : "#fff"}`;
@@ -4710,6 +4847,7 @@ function draw() {
     return `<td><button data-k="${k}" data-c="${c}" ${n ? "" : "disabled"} aria-label="${n} ${KINDS[k][0]}">${n}</button></td>`;
   }).join("")}</tr>`).join("");
   const url = /^https:\/\/(www\.)?(chess\.com|lichess\.org)\/\S+$/.test(g.link) ? ` · <a href="${esc(g.link)}" target="_blank" rel="noopener">Original game</a>` : "";
+  $("ld").hidden = !store.get("litoken", "");
   $("meta").innerHTML = esc([when(g).slice(0, 10).trim().replace(/\.+$/, ""), g.eco, g.res].filter(Boolean).join(" · ")) + url + (rated ? "<br>Accuracy uses Lichess’s published formula, so it won’t match chess.com exactly." : "");
 }
 function to(p) {
@@ -4847,8 +4985,22 @@ async function probe() {
   }
 }
 $("say").onclick = (e) => {
-  const a = e.target.dataset.a;
+  const b = e.target.closest("button"), a = b?.dataset.a;
   if (a === "back") to(line.at);
+  if (a === "people") {
+    $("le").textContent = "";
+    $("sh-pop").classList.add("open");
+  }
+  if (b?.dataset.opt) {
+    const p = ply - 1, m = uciSan(fens[p], b.dataset.opt);
+    if (m) {
+      startLine(p);
+      push(m);
+      line.at = ply;
+      probe();
+      draw();
+    }
+  }
   if (a === "best") {
     const p = ply - 1, pv = cur.a[p][3].split(" ");
     startLine(p);
@@ -4882,10 +5034,10 @@ $("bd").onclick = (e) => {
 };
 async function score(fen, nodes, first) {
   const c = new Chess(fen);
-  if (c.isCheckmate()) return [c.turn() === "w" ? -1e5 : 1e5, "", null, ""];
-  if (c.isStalemate() || c.isInsufficientMaterial()) return [0, "", null, ""];
+  if (c.isCheckmate()) return [c.turn() === "w" ? -1e5 : 1e5, "", null, "", []];
+  if (c.isStalemate() || c.isInsufficientMaterial()) return [0, "", null, "", []];
   const r = await analyse(fen, nodes, first);
-  return [r[0].s, r[0].pv[0], r[1]?.s ?? null, r[0].pv.slice(0, 8).join(" ")];
+  return [r[0].s, r[0].pv[0], r[1]?.s ?? null, r[0].pv.slice(0, 8).join(" "), r.slice(0, 3).map((x) => [x.pv[0], x.s])];
 }
 function progress(t, p) {
   $("prog").hidden = false;
@@ -4976,6 +5128,7 @@ function subject() {
       moveBy: m ? m.color === "w" ? "White" : "Black" : null,
       rating: r ? KINDS[r.k][0] : inLine ? "none: this move was tried in analysis, not played in the game" : "not reviewed yet",
       winChanceLost: r ? Math.round(r.loss) : void 0,
+      ...!inLine && p && cur.a?.[p - 1][4]?.length ? { engineTopMovesInstead: cur.a[p - 1][4].map(([u, s]) => ({ move: uciSan(before, u)?.san, evaluation: show(s).replace("−", "-"), ...known(before)?.total ? { playedByPeople: pct(known(before).share[u] || 0) } : {} })) } : {},
       gameMovesSoFar: hist.slice(0, inLine ? line.at : p).map((x) => x.san).join(" "),
       ...inLine ? { triedInstead: line.mv.slice(0, line.i).map((x) => x.san).join(" ") } : {}
     }
@@ -5203,6 +5356,7 @@ async function start(d = {}) {
 }
 var begin = async (d) => {
   await start(d);
+  await lichessReturn();
   const got = openShared();
   started = true;
   if (window.STANDALONE) autoStart(got === "bad");

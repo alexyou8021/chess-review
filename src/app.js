@@ -4,10 +4,11 @@ import { KINDS, rate, win, show, isMate, key } from './review.js';
 import { split, read } from './pgn.js';
 import { ask, testKey, sans } from './chat.js';
 import { encode, decode } from './share.js';
+import { connect, finish, disconnect, popularity, known } from './people.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const badge = k => `<span class="bdg" style="background:var(--${k})">${KINDS[k][1]}</span>`;
-const PAGE = 10, NODES = 80000; // positions Stockfish searches for each move of a review
+const PAGE = 10, NODES = 100000; // positions Stockfish searches for each move of a review
 let full = '';
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('cgr-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('cgr-' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 // all: every saved game. games: the ones on show, for the current player (or the samples).
@@ -243,7 +244,6 @@ function open(g, at) {
 const position = () => line ? line.fens[line.i] : fens[ply];
 const scoreNow = () => line ? line.sc[line.i] : cur.a?.[ply]?.[0];
 const uciSan = (fen, uci) => { try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); } catch { return null; } };
-function pvSans(fen, pv) { const c = new Chess(fen), o = []; try { for (const u of pv) o.push(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { } return o; }
 
 function board() {
   const c = new Chess(position()), b = c.board(), last = line ? line.mv[line.i - 1] || (line.at ? hist[line.at - 1] : null) : hist[ply - 1], k = !line && ply && rated?.moves[ply - 1].k;
@@ -252,10 +252,11 @@ function board() {
     const R = flip ? 7 - r : r, F = flip ? 7 - f : f, sq = 'abcdefgh'[F] + (8 - R), p = b[R][F], on = last && (sq === last.from || sq === last.to);
     h += `<div data-s="${sq}" class="${(R + F) % 2 ? 'd' : 'l'}${on ? ' hl' : ''}${sq === sel ? ' sel' : ''}${dots.has(sq) ? ' dot' : ''}">${p ? `<span class="p ${p.color}${p.type}"></span>` : ''}${f === 0 ? `<small class="rk">${8 - R}</small>` : ''}${r === 7 ? `<small class="fl">${'abcdefgh'[F]}</small>` : ''}${k && sq === last.to ? badge(k) : ''}</div>`;
   }
-  let arrow = '';
+  // Gold: the move just played, from where the piece stood. Green: the best move.
+  const shaft = (u, color, stop) => { const xy = s => { let x = 'abcdefgh'.indexOf(s[0]), y = 8 - s[1]; if (flip) { x = 7 - x; y = 7 - y; } return [x + .5, y + .5]; }, [x, y] = xy(u), [tx, ty] = xy(u.slice(2)), d = Math.hypot(tx - x, ty - y), a = (tx - x) / d, e = (ty - y) / d, X = tx - a * stop, Y = ty - e * stop, bx = X - a * .36, by = Y - e * .36;
+    return `<g opacity=".85" fill="${color}" stroke="${color}"><path d="M${x + a * .1} ${y + e * .1}L${bx} ${by}" stroke-width=".15"/><path stroke="none" d="M${X} ${Y}L${bx - e * .22} ${by + a * .22}L${bx + e * .22} ${by - a * .22}Z"/></g>`; };
   const u = line ? line.best[line.i] : k && ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(k) ? cur.a[ply - 1][1] : null;
-  if (u) { const xy = s => { let x = 'abcdefgh'.indexOf(s[0]), y = 8 - s[1]; if (flip) { x = 7 - x; y = 7 - y; } return [x + .5, y + .5]; }, [x, y] = xy(u), [X, Y] = xy(u.slice(2)), d = Math.hypot(X - x, Y - y), a = (X - x) / d, e = (Y - y) / d, bx = X - a * .4, by = Y - e * .4;
-    arrow = `<svg viewBox="0 0 8 8"><g opacity=".85" fill="#1f9d55" stroke="#1f9d55"><path d="M${x + a * .3} ${y + e * .3}L${bx} ${by}" stroke-width=".17"/><path stroke="none" d="M${X} ${Y}L${bx - e * .24} ${by + a * .24}L${bx + e * .24} ${by - a * .24}Z"/></g></svg>`; }
+  const arrow = u || last ? `<svg viewBox="0 0 8 8">${last ? shaft(last.from + last.to, '#e08a00', .2) : ''}${u ? shaft(u, '#1f9d55', 0) : ''}</svg>` : '';
   $('bd').innerHTML = h + arrow;
 }
 function coach() {
@@ -271,17 +272,47 @@ function coach() {
   if (k === 'book') t = o?.[2] ? esc(o[2]) + '.' : 'A known opening move.';
   else if (/#/.test(m.san)) t = 'Checkmate.';
   else if (k === 'brilliant') t = 'A sacrifice that works.';
-  else if (k === 'great') t = 'The one move that keeps the position. The next best choice was clearly worse.';
+  else if (k === 'great') t = 'The only move that keeps the position.';
   else if (k === 'best') t = 'The engine’s first choice.';
   else {
     const bad = !['excellent', 'good'].includes(k), rep = cur.a[ply][1] && uciSan(m.after, cur.a[ply][1]); t = '';
     if (isMate(s0) && s0 * side > 0 && !(isMate(s1) && s1 * side > 0)) t = `This misses mate in ${100000 - Math.abs(s0)}. `;
     else if (isMate(s1) && s1 * side < 0 && !(isMate(s0) && s0 * side < 0)) t = `This allows mate in ${100000 - Math.abs(s1)}, starting with ${esc(rep?.san)}. `;
-    else if (k === 'miss') t = 'The last move gave you a chance, and this lets it go. '; else if (bad && rep) t = `The strongest reply is ${esc(rep.san)}. `;
-    if (bm) t += bad ? `Better was ${esc(pvSans(m.before, pv.split(' ')).slice(0, 5).join(' '))}.` : `${esc(bm.san)} was slightly better.`;
+    else if (k === 'miss') t = 'You had a chance here and let it go. '; else if (bad && rep) t = `The strongest reply is ${esc(rep.san)}. `;
+    if (bm && !bad) t += `${esc(bm.san)} was slightly better.`; else if (!t) t = `${esc(bm?.san || '')} was better.`;
   }
-  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p><p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !['book', 'best', 'great', 'brilliant'].includes(k) ? '<button data-a="best">Best line</button>' : ''}</div>`;
+  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p><p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !['book', 'best', 'great', 'brilliant'].includes(k) ? '<button data-a="best">Best line</button>' : ''}</div>${choices(ply - 1)}`;
 }
+/* the engine's top three moves, and how often people play them */
+const pct = x => x >= .01 ? Math.round(x * 100) + '%' : x ? '<1%' : '0%', brief = s => isMate(s) || Math.abs(s) < 1000 ? show(s) : show(s).replace(/\.\d$/, ''), working = new Set();
+let popTimer = 0;
+function choices(i) {
+  const m = hist[i], me = mine(cur) || (cur.shared ? cur.pov : null); if (!cur.a || (me && m.color !== me)) return '';
+  const list = cur.a[i][4], fen = fens[i]; if (!list) { findChoices(cur, i, fen); return '<div class="opt"><button disabled><span>…</span><small>Finding options</small></button></div>'; }
+  const token = store.get('litoken', ''), pop = known(fen), played = m.from + m.to + (m.promotion || ''), seen = u => !token ? '' : !pop ? ' · …' : pop.total ? ' · ' + pct(pop.share[u] || 0) : '';
+  if (token && !pop) { clearTimeout(popTimer); popTimer = setTimeout(() => loadPopular(fen), 350); }
+  const cell = (u, s) => { const x = uciSan(fen, u); return x ? `<button data-opt="${u}" class="${u === played ? 'me' : ''}" aria-label="${esc(x.san)}${u === played ? ', the move played' : ''}"><span>${esc(x.san)}</span><small>${brief(s)}${seen(u)}</small></button>` : ''; };
+  let h = list.map(([u, s]) => cell(u, s)).join(''); if (!list.some(([u]) => u === played)) h += cell(played, cur.a[i + 1][0]);
+  if (!token) h += '<button data-a="people"><span>Played</span><small>Show %</small></button>'; else if (pop && !pop.total) h += '<button disabled><span>New</span><small>No games yet</small></button>';
+  return `<div class="opt">${h}</div>`;
+}
+// Games reviewed before this feature have no list of options, so find it when the move is opened.
+async function findChoices(g, i, fen) {
+  const id = g.id + i; if (working.has(id)) return; working.add(id);
+  try { const r = await score(fen, NODES, true); if (g.a) { g.a[i][4] = r[4]; save(); } } catch { return; } finally { working.delete(id); } if (cur === g && !line && view === 'review' && ply === i + 1) draw();
+}
+async function loadPopular(fen) {
+  const at = () => !line && view === 'review' && ply && fens[ply - 1] === fen; if (!at()) return;
+  try { if (await popularity(fen, store) && at()) draw(); } catch (e) { console.warn('popularity', e); if (e.auth && at()) draw(); }
+}
+const returnTo = () => ({ id: cur?.id, ply, hash: cur?.shared ? location.hash : '' });
+$('lc').onclick = () => connect(store, returnTo()).catch(() => { $('le').textContent = 'Could not open Lichess from this page.'; });
+$('ld').onclick = () => { disconnect(store); closeSheets(); draw(); };
+async function lichessReturn() {
+  const r = await finish(store); if (!r) return; if (r.back?.hash) window.history.replaceState(null, '', location.pathname + r.back.hash);
+  const g = games.find(x => x.id === r.back?.id); if (g) { open(g, r.back.ply); go('review'); } if (!r.ok) { $('le').textContent = 'Lichess sign-in didn’t finish. Try again.'; $('sh-pop').classList.add('open'); }
+}
+
 function graph() {
   const s = $('gr'), a = cur.a, W = s.clientWidth || 300, H = 110; s.style.display = a ? 'block' : 'none'; if (!a) return;
   const x = i => i / Math.max(1, a.length - 1) * W, y = i => H - win(a[i][0]) / 100 * H; s.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -303,6 +334,7 @@ function draw() {
   $('mv').innerHTML = h; const on = $('mv').querySelector('.on'); $('mv').scrollTop = on ? on.offsetTop - 120 : 0;
   $('acc').innerHTML = !rated ? '<tr><td>Review this game to see accuracy.</td></tr>' : `<tr class="big"><th>Accuracy</th><td>${ac[0] ?? '–'}</td><td>${ac[1] ?? '–'}</td></tr><tr><th></th><td>White</td><td>Black</td></tr>` + Object.keys(KINDS).map(k => `<tr><th>${badge(k)}${KINDS[k][0]}</th>${['w', 'b'].map(c => { const n = rated.moves.filter((m, i) => m.k === k && hist[i].color === c).length; return `<td><button data-k="${k}" data-c="${c}" ${n ? '' : 'disabled'} aria-label="${n} ${KINDS[k][0]}">${n}</button></td>`; }).join('')}</tr>`).join('');
   const url = /^https:\/\/(www\.)?(chess\.com|lichess\.org)\/\S+$/.test(g.link) ? ` · <a href="${esc(g.link)}" target="_blank" rel="noopener">Original game</a>` : '';
+  $('ld').hidden = !store.get('litoken', '');
   $('meta').innerHTML = esc([when(g).slice(0, 10).trim().replace(/\.+$/, ''), g.eco, g.res].filter(Boolean).join(' · ')) + url + (rated ? '<br>Accuracy uses Lichess’s published formula, so it won’t match chess.com exactly.' : '');
 }
 function to(p) { closeSheets(); if (!hist.length) return; line = sel = null; ply = Math.max(0, Math.min(hist.length, p)); draw(); }
@@ -336,7 +368,9 @@ async function probe() {
   try { const r = await score(fen, 200000, true); if (l.fens[i] === fen) { l.sc[i] = r[0]; l.best[i] = r[1]; if (line === l && view === 'review') draw(); } } catch { if (line === l) $('say').insertAdjacentHTML('beforeend', '<p class="err">The engine could not start here.</p>'); }
 }
 $('say').onclick = e => {
-  const a = e.target.dataset.a; if (a === 'back') to(line.at);
+  const b = e.target.closest('button'), a = b?.dataset.a; if (a === 'back') to(line.at);
+  if (a === 'people') { $('le').textContent = ''; $('sh-pop').classList.add('open'); }
+  if (b?.dataset.opt) { const p = ply - 1, m = uciSan(fens[p], b.dataset.opt); if (m) { startLine(p); push(m); line.at = ply; probe(); draw(); } }
   if (a === 'best') { const p = ply - 1, pv = cur.a[p][3].split(' '); startLine(p); for (const u of pv) { const m = uciSan(line.fens[line.i], u); if (!m) break; push(m); } line.i = Math.min(1, line.mv.length); line.at = ply; probe(); draw(); }
 };
 $('bd').onclick = e => {
@@ -347,8 +381,8 @@ $('bd').onclick = e => {
 
 /* ---------- running a review ---------- */
 async function score(fen, nodes, first) {
-  const c = new Chess(fen); if (c.isCheckmate()) return [c.turn() === 'w' ? -100000 : 100000, '', null, '']; if (c.isStalemate() || c.isInsufficientMaterial()) return [0, '', null, ''];
-  const r = await analyse(fen, nodes, first); return [r[0].s, r[0].pv[0], r[1]?.s ?? null, r[0].pv.slice(0, 8).join(' ')];
+  const c = new Chess(fen); if (c.isCheckmate()) return [c.turn() === 'w' ? -100000 : 100000, '', null, '', []]; if (c.isStalemate() || c.isInsufficientMaterial()) return [0, '', null, '', []];
+  const r = await analyse(fen, nodes, first); return [r[0].s, r[0].pv[0], r[1]?.s ?? null, r[0].pv.slice(0, 8).join(' '), r.slice(0, 3).map(x => [x.pv[0], x.s])];
 }
 function progress(t, p) { $('prog').hidden = false; $('progt').textContent = t; $('prog').querySelector('i').style.width = p * 100 + '%'; }
 function halt() { stop = true; clearQueue(); }
@@ -374,6 +408,7 @@ function subject() {
   return { san: m?.san, label: m ? n + m.san : 'the start', before, after, at: line ? line.at : ply, evalBefore: !inLine && p ? cur.a?.[p - 1] : null, evalAfter: !inLine ? cur.a?.[p] : null,
     rating: r && KINDS[r.k][0], info: { white: cur.w, black: cur.b, whiteElo: cur.we, blackElo: cur.be, result: cur.res, playerAsking: { w: 'White', b: 'Black' }[mine(cur)] || 'unknown', opening: o?.[2] || cur.on || 'none', moveBy: m ? (m.color === 'w' ? 'White' : 'Black') : null,
       rating: r ? KINDS[r.k][0] : inLine ? 'none: this move was tried in analysis, not played in the game' : 'not reviewed yet', winChanceLost: r ? Math.round(r.loss) : undefined,
+      ...(!inLine && p && cur.a?.[p - 1][4]?.length ? { engineTopMovesInstead: cur.a[p - 1][4].map(([u, s]) => ({ move: uciSan(before, u)?.san, evaluation: show(s).replace('−', '-'), ...(known(before)?.total ? { playedByPeople: pct(known(before).share[u] || 0) } : {}) })) } : {}),
       gameMovesSoFar: hist.slice(0, inLine ? line.at : p).map(x => x.san).join(' '), ...(inLine ? { triedInstead: line.mv.slice(0, line.i).map(x => x.san).join(' ') } : {}) } };
 }
 function chatTitle() { if ($('chat').hidden || !cur) return; const s = subject(); $('ct').textContent = s.san ? s.label + (s.rating ? ' · ' + s.rating : '') : 'Start of the game'; if (!talk.length && $('cs').hidden) drawChat(); }
@@ -452,5 +487,5 @@ async function start(d = {}) {
   if (player && all.length) { games = all.filter(g => g.own.includes(idOf(player))); if (games.length) open(games.find(g => g.id === d?.id) || games[0], d?.ply); go(cur ? d?.view || 'games' : 'games'); }
   else { await loadSample(); go(d?.view || 'games'); }
 }
-const begin = async d => { await start(d); const got = openShared(); started = true; if (window.STANDALONE) autoStart(got === 'bad'); if (got === 'bad') badLink(); };
+const begin = async d => { await start(d); await lichessReturn(); const got = openShared(); started = true; if (window.STANDALONE) autoStart(got === 'bad'); if (got === 'bad') badLink(); };
 hot?.ready ? hot.ready(begin) : begin(hot?.data ?? {});

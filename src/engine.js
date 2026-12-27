@@ -35,17 +35,22 @@ const queue = [], pool = [];
 const size = (navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1;
 let starting = 0, lastErr;
 
+// Lines from an unfinished round can repeat a move or be out of order, so use the deepest round that has every line.
+function finished(depths, black) {
+  const rounds = depths.filter(Boolean).map(r => r.filter(Boolean)).filter(r => new Set(r.map(l => l.pv[0])).size === r.length), most = Math.max(0, ...rounds.map(r => r.length));
+  const best = rounds.filter(r => r.length === most).at(-1) || []; return black ? best.sort((a, b) => a.s - b.s) : best.sort((a, b) => b.s - a.s);
+}
 function run(e, job) {
   e.busy = true;
-  const lines = [], black = job.fen.split(' ')[1] === 'b';
+  const depths = [], black = job.fen.split(' ')[1] === 'b';
   e.w.onmessage = ({ data }) => {
     if (typeof data !== 'string') return;
     if (data.startsWith('info') && data.includes(' pv ')) {
-      const k = +(/multipv (\d+)/.exec(data)?.[1] || 1) - 1, m = /score (cp|mate) (-?\d+)/.exec(data);
+      const k = +(/multipv (\d+)/.exec(data)?.[1] || 1) - 1, d = +/ depth (\d+)/.exec(data)?.[1] || 0, m = /score (cp|mate) (-?\d+)/.exec(data);
       if (!m || /upperbound|lowerbound/.test(data)) return;
       let s = +m[2]; if (m[1] === 'mate') s = s > 0 ? 100000 - s : -100000 - s;
-      lines[k] = { s: black ? -s : s, pv: data.split(' pv ')[1].trim().split(' ') };
-    } else if (data.startsWith('bestmove')) { e.busy = false; job.ok(lines.filter(Boolean)); pump(); }
+      (depths[d] ??= [])[k] ??= { s: black ? -s : s, pv: data.split(' pv ')[1].trim().split(' ') };
+    } else if (data.startsWith('bestmove')) { e.busy = false; job.ok(finished(depths, black)); pump(); }
   };
   e.w.postMessage('position fen ' + job.fen);
   e.w.postMessage('go nodes ' + Math.round(job.nodes * e.slow));
@@ -55,7 +60,7 @@ function pump() {
   if (queue.length && pool.length + starting < size) {
     starting++;
     make().then(e => {
-      starting--; e.w.postMessage('setoption name MultiPV value 2'); e.w.postMessage('setoption name Hash value 16');
+      starting--; e.w.postMessage('setoption name MultiPV value 3'); e.w.postMessage('setoption name Hash value 16');
       pool.push(e); pump();
     }, err => { starting--; lastErr = err; if (!pool.length && !starting) queue.splice(0).forEach(j => j.no(err)); });
     if (queue.length > 1) pump();
