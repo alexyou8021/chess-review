@@ -4065,7 +4065,6 @@ async function disconnect(store2) {
   if (t) fetch("https://lichess.org/api/token", { method: "DELETE", headers: { Authorization: "Bearer " + t } }).catch(() => {
   });
 }
-var known = (fen) => cache.get(fen);
 async function popularity(fen, store2) {
   if (cache.has(fen)) return cache.get(fen);
   const token = store2.get("litoken", "");
@@ -4082,6 +4081,7 @@ async function popularity(fen, store2) {
   if (!r.ok) throw Error("explorer " + r.status);
   const j = await r.json(), n = (x) => x.white + x.draws + x.black, total = n(j), share = {}, fix = { e1h1: "e1g1", e1a1: "e1c1", e8h8: "e8g8", e8a8: "e8c8" };
   for (const m of j.moves) share[/^O-O/.test(m.san) ? fix[m.uci] || m.uci : m.uci] = total ? n(m) / total : 0;
+  for (const u in share) share[u] = Math.round(share[u] * 1e4) / 1e4;
   const out = { total, share };
   cache.set(fen, out);
   return out;
@@ -4453,7 +4453,7 @@ async function sync(older) {
     again = !older;
     return;
   }
-  const known2 = accounts().find((a) => same(a, { site, u })), who = known2 || { site, u }, id = idOf(who), st = store.get("sync", {})[id] || {}, say = (t, bad) => {
+  const known = accounts().find((a) => same(a, { site, u })), who = known || { site, u }, id = idOf(who), st = store.get("sync", {})[id] || {}, say = (t, bad) => {
     $("sm").textContent = t;
     $("sm").className = bad ? "err" : "";
   };
@@ -4461,7 +4461,7 @@ async function sync(older) {
   $("sb").disabled = $("so").disabled = true;
   let n = 0, failed = false;
   if (older) $("so").textContent = "Loading older games…";
-  if (known2) usePlayer(known2);
+  if (known) usePlayer(known);
   try {
     say("Checking for new games…");
     if (site === "chess") {
@@ -4478,7 +4478,7 @@ async function sync(older) {
         want = older ? months.filter((m) => m < st.from).slice(-3) : months.slice(-3);
         st.more = months.some((m) => m < (want[0] || st.from));
       }
-      if (!known2) usePlayer(who);
+      if (!known) usePlayer(who);
       const seen = new Set(all.filter((g) => g.end && g.own.includes(id)).map((g) => g.link));
       for (const m of [...want].reverse()) {
         if (!older) say(`Loading ${m.replace("/", "-")}…`);
@@ -4519,7 +4519,7 @@ async function sync(older) {
         q.set("max", 1e3);
       }
       const t = await (await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { Accept: "application/x-chess-pgn" })).text();
-      if (!known2) usePlayer(who);
+      if (!known) usePlayer(who);
       n = await add(t, id);
       const d = split(t).map((g) => Date.parse(`${(g.h.UTCDate || "").replace(/\./g, "-")}T${g.h.UTCTime || "00:00:00"}Z`)).filter(Boolean);
       if (d.length) st.first = Math.min(st.first || Infinity, ...d);
@@ -4599,11 +4599,11 @@ function autoStart(quiet) {
 var picked = null;
 var shown = PAGE;
 function drawOpenings() {
-  const known2 = !sample && games.some(mine), sets = [["w", known2 ? "When you play White" : "Played by White", (g) => g.ow], ["b", known2 ? "When you play Black" : "Played by Black", (g) => g.ob]];
+  const known = !sample && games.some(mine), sets = [["w", known ? "When you play White" : "Played by White", (g) => g.ow], ["b", known ? "When you play Black" : "Played by Black", (g) => g.ob]];
   const group = ([side2, , name]) => {
     const m = {};
     games.forEach((g, i) => {
-      if (known2 && mine(g) !== side2) return;
+      if (known && mine(g) !== side2) return;
       const r = m[family(name(g) || "No named opening")] ??= { list: [], w: 0, d: 0, x: 0 };
       r.list.push([g, i]);
       const o = outcome(g);
@@ -4620,15 +4620,15 @@ function drawOpenings() {
   $("om").hidden = !one || one.list.length <= shown;
   if (one) {
     $("oh").textContent = picked.name;
-    $("os").textContent = [set[1], count(one.list.length), known2 && one.w + one.d + one.x ? record(one) : ""].filter(Boolean).join(" · ");
+    $("os").textContent = [set[1], count(one.list.length), known && one.w + one.d + one.x ? record(one) : ""].filter(Boolean).join(" · ");
     $("ol").innerHTML = one.list.slice(0, shown).map(row).join("");
     return;
   }
-  $("oh").textContent = known2 ? "Your openings" : "Openings in these games";
-  $("os").textContent = known2 ? "Tap an opening to see its games. Green is won, grey is drawn, red is lost." : sample ? "From the sample games. Add yours to see your own." : "";
+  $("oh").textContent = known ? "Your openings" : "Openings in these games";
+  $("os").textContent = known ? "Tap an opening to see its games. Green is won, grey is drawn, red is lost." : sample ? "From the sample games. Add yours to see your own." : "";
   $("ot").innerHTML = sets.map((s) => `<div><h3>${s[1]}</h3>${Object.entries(group(s)).sort((a, b) => b[1].list.length - a[1].list.length).map(([k, r]) => {
     const c = r.w + r.d + r.x;
-    return `<button class="ob" data-side="${s[0]}" data-name="${esc(k)}"><p><b>${esc(k)}</b><span>${count(r.list.length)}</span></p>${known2 && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${record(r)}</span>` : ""}</button>`;
+    return `<button class="ob" data-side="${s[0]}" data-name="${esc(k)}"><p><b>${esc(k)}</b><span>${count(r.list.length)}</span></p>${known && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${record(r)}</span>` : ""}</button>`;
   }).join("") || '<p class="mute">None yet.</p>'}</div>`).join("");
 }
 var listTop = 0;
@@ -4728,20 +4728,16 @@ function coach() {
 var pct = (x) => x >= 0.01 ? Math.round(x * 100) + "%" : x ? "<1%" : "0%";
 var brief = (s) => isMate(s) || Math.abs(s) < 1e3 ? show(s) : show(s).replace(/\.\d$/, "");
 var working = /* @__PURE__ */ new Set();
-var popTimer = 0;
 function choices(i) {
   const m = hist[i], me = mine(cur) || (cur.shared ? cur.pov : null);
   if (!cur.a || me && m.color !== me) return "";
-  const list = cur.a[i][4], fen = fens[i];
+  const list = cur.a[i][4], fen = fens[i], pop = cur.a[i][5];
   if (!list) {
     findChoices(cur, i, fen);
     return '<div class="opt"><button disabled><span>…</span><small>Finding options</small></button></div>';
   }
-  const token = store.get("litoken", ""), pop = known(fen), played = m.from + m.to + (m.promotion || ""), seen = (u) => !token ? "" : !pop ? " · …" : pop.total ? " · " + pct(pop.share[u] || 0) : "";
-  if (token && !pop) {
-    clearTimeout(popTimer);
-    popTimer = setTimeout(() => loadPopular(fen), 350);
-  }
+  const token = store.get("litoken", ""), played = m.from + m.to + (m.promotion || ""), seen = (u) => !token ? "" : !pop ? filling.has(cur.id) ? " · …" : "" : pop.total ? " · " + pct(pop.share[u] || 0) : "";
+  if (token && !pop) fillPopular(cur);
   const cell = (u, s) => {
     const x = uciSan(fen, u);
     return x ? `<button data-opt="${u}" class="${u === played ? "me" : ""}" aria-label="${esc(x.san)}${u === played ? ", the move played" : ""}"><span>${esc(x.san)}</span><small>${brief(s)}${seen(u)}</small></button>` : "";
@@ -4769,14 +4765,38 @@ async function findChoices(g, i, fen) {
   }
   if (cur === g && !line && view === "review" && ply === i + 1) draw();
 }
-async function loadPopular(fen) {
-  const at = () => !line && view === "review" && ply && fens[ply - 1] === fen;
-  if (!at()) return;
+async function popularGame(h, me, have, put) {
+  for (let i = 0; i < h.length; i++) {
+    if (me && h[i].color !== me || have(i)) continue;
+    const r = await popularity(h[i].before, store);
+    if (!r) return;
+    put(i, r);
+    if (!r.total) {
+      for (let k = i + 1; k < h.length; k++) if (!have(k)) put(k, { total: 0, share: {} });
+      return;
+    }
+  }
+}
+var filling = /* @__PURE__ */ new Set();
+var whose = (g) => side(g, player?.u) && !sample ? mine(g) : g.shared ? g.pov : null;
+async function fillPopular(g) {
+  if (!store.get("litoken", "") || !g.a || filling.has(g.id)) return;
+  filling.add(g.id);
+  const a = g.a;
+  const redraw = () => {
+    if (cur === g && !line && view === "review") draw();
+  };
   try {
-    if (await popularity(fen, store) && at()) draw();
+    await popularGame(history(g), whose(g), (i) => a[i][5], (i, d) => {
+      a[i][5] = d;
+      if (cur === g && ply === i + 1) redraw();
+    });
+    save();
   } catch (e) {
     console.warn("popularity", e);
-    if (e.auth && at()) draw();
+    if (e.auth) redraw();
+  } finally {
+    filling.delete(g.id);
   }
 }
 var returnTo = () => ({ id: cur?.id, ply, hash: cur?.shared ? location.hash : "" });
@@ -5054,13 +5074,19 @@ async function review(g) {
   busy = g;
   const h = history(g), fs = [h[0].before, ...h.map((m) => m.after)];
   let d = 0, failed = "";
+  const people = {};
   $("runbox").hidden = true;
   progress("Starting the engine…", 0);
+  if (store.get("litoken", "")) popularGame(h, whose(g), (i) => people[i], (i, x) => {
+    people[i] = x;
+    if (g.a) g.a[i][5] = x;
+  }).then(() => g.a && save()).catch((e) => console.warn("popularity", e));
   try {
     const a = await Promise.all(fs.map((f) => score(f, NODES).then((r) => {
       progress(`${++d} of ${fs.length} positions`, d / fs.length);
       return r;
     })));
+    for (const i in people) a[i][5] = people[i];
     g.a = a;
     g.acc = rate(h, a, book).acc;
     save();
@@ -5128,7 +5154,7 @@ function subject() {
       moveBy: m ? m.color === "w" ? "White" : "Black" : null,
       rating: r ? KINDS[r.k][0] : inLine ? "none: this move was tried in analysis, not played in the game" : "not reviewed yet",
       winChanceLost: r ? Math.round(r.loss) : void 0,
-      ...!inLine && p && cur.a?.[p - 1][4]?.length ? { engineTopMovesInstead: cur.a[p - 1][4].map(([u, s]) => ({ move: uciSan(before, u)?.san, evaluation: show(s).replace("−", "-"), ...known(before)?.total ? { playedByPeople: pct(known(before).share[u] || 0) } : {} })) } : {},
+      ...!inLine && p && cur.a?.[p - 1][4]?.length ? { engineTopMovesInstead: cur.a[p - 1][4].map(([u, s]) => ({ move: uciSan(before, u)?.san, evaluation: show(s).replace("−", "-"), ...cur.a[p - 1][5]?.total ? { playedByPeople: pct(cur.a[p - 1][5].share[u] || 0) } : {} })) } : {},
       gameMovesSoFar: hist.slice(0, inLine ? line.at : p).map((x) => x.san).join(" "),
       ...inLine ? { triedInstead: line.mv.slice(0, line.i).map((x) => x.san).join(" ") } : {}
     }

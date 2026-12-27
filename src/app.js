@@ -4,7 +4,7 @@ import { KINDS, rate, win, show, isMate, key } from './review.js';
 import { split, read } from './pgn.js';
 import { ask, testKey, sans } from './chat.js';
 import { encode, decode } from './share.js';
-import { connect, finish, disconnect, popularity, known } from './people.js';
+import { connect, finish, disconnect, popularity } from './people.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const badge = k => `<span class="bdg" style="background:var(--${k})">${KINDS[k][1]}</span>`;
@@ -285,12 +285,11 @@ function coach() {
 }
 /* the engine's top three moves, and how often people play them */
 const pct = x => x >= .01 ? Math.round(x * 100) + '%' : x ? '<1%' : '0%', brief = s => isMate(s) || Math.abs(s) < 1000 ? show(s) : show(s).replace(/\.\d$/, ''), working = new Set();
-let popTimer = 0;
 function choices(i) {
   const m = hist[i], me = mine(cur) || (cur.shared ? cur.pov : null); if (!cur.a || (me && m.color !== me)) return '';
-  const list = cur.a[i][4], fen = fens[i]; if (!list) { findChoices(cur, i, fen); return '<div class="opt"><button disabled><span>…</span><small>Finding options</small></button></div>'; }
-  const token = store.get('litoken', ''), pop = known(fen), played = m.from + m.to + (m.promotion || ''), seen = u => !token ? '' : !pop ? ' · …' : pop.total ? ' · ' + pct(pop.share[u] || 0) : '';
-  if (token && !pop) { clearTimeout(popTimer); popTimer = setTimeout(() => loadPopular(fen), 350); }
+  const list = cur.a[i][4], fen = fens[i], pop = cur.a[i][5]; if (!list) { findChoices(cur, i, fen); return '<div class="opt"><button disabled><span>…</span><small>Finding options</small></button></div>'; }
+  const token = store.get('litoken', ''), played = m.from + m.to + (m.promotion || ''), seen = u => !token ? '' : !pop ? (filling.has(cur.id) ? ' · …' : '') : pop.total ? ' · ' + pct(pop.share[u] || 0) : '';
+  if (token && !pop) fillPopular(cur);
   const cell = (u, s) => { const x = uciSan(fen, u); return x ? `<button data-opt="${u}" class="${u === played ? 'me' : ''}" aria-label="${esc(x.san)}${u === played ? ', the move played' : ''}"><span>${esc(x.san)}</span><small>${brief(s)}${seen(u)}</small></button>` : ''; };
   let h = list.map(([u, s]) => cell(u, s)).join(''); if (!list.some(([u]) => u === played)) h += cell(played, cur.a[i + 1][0]);
   if (!token) h += '<button data-a="people"><span>Played</span><small>Show %</small></button>'; else if (pop && !pop.total) h += '<button disabled><span>New</span><small>No games yet</small></button>';
@@ -301,9 +300,21 @@ async function findChoices(g, i, fen) {
   const id = g.id + i; if (working.has(id)) return; working.add(id);
   try { const r = await score(fen, NODES, true); if (g.a) { g.a[i][4] = r[4]; save(); } } catch { return; } finally { working.delete(id); } if (cur === g && !line && view === 'review' && ply === i + 1) draw();
 }
-async function loadPopular(fen) {
-  const at = () => !line && view === 'review' && ply && fens[ply - 1] === fen; if (!at()) return;
-  try { if (await popularity(fen, store) && at()) draw(); } catch (e) { console.warn('popularity', e); if (e.auth && at()) draw(); }
+// Look up the whole game at once: only your moves, and only until the game leaves the positions people have played.
+// put(i, data) stores one answer as it arrives.
+async function popularGame(h, me, have, put) {
+  for (let i = 0; i < h.length; i++) {
+    if ((me && h[i].color !== me) || have(i)) continue;
+    const r = await popularity(h[i].before, store); if (!r) return; // signed out, or asked to slow down: the rest is filled in later
+    put(i, r); if (!r.total) { for (let k = i + 1; k < h.length; k++) if (!have(k)) put(k, { total: 0, share: {} }); return; }
+  }
+}
+const filling = new Set(), whose = g => side(g, player?.u) && !sample ? mine(g) : g.shared ? g.pov : null;
+async function fillPopular(g) {
+  if (!store.get('litoken', '') || !g.a || filling.has(g.id)) return; filling.add(g.id); const a = g.a;
+  const redraw = () => { if (cur === g && !line && view === 'review') draw(); };
+  try { await popularGame(history(g), whose(g), i => a[i][5], (i, d) => { a[i][5] = d; if (cur === g && ply === i + 1) redraw(); }); save(); }
+  catch (e) { console.warn('popularity', e); if (e.auth) redraw(); } finally { filling.delete(g.id); }
 }
 const returnTo = () => ({ id: cur?.id, ply, hash: cur?.shared ? location.hash : '' });
 $('lc').onclick = () => connect(store, returnTo()).catch(() => { $('le').textContent = 'Could not open Lichess from this page.'; });
@@ -387,10 +398,12 @@ async function score(fen, nodes, first) {
 function progress(t, p) { $('prog').hidden = false; $('progt').textContent = t; $('prog').querySelector('i').style.width = p * 100 + '%'; }
 function halt() { stop = true; clearQueue(); }
 async function review(g) {
-  if (busy) return; stop = false; busy = g; const h = history(g), fs = [h[0].before, ...h.map(m => m.after)]; let d = 0, failed = '';
+  if (busy) return; stop = false; busy = g; const h = history(g), fs = [h[0].before, ...h.map(m => m.after)]; let d = 0, failed = ''; const people = {};
   $('runbox').hidden = true; progress('Starting the engine…', 0);
+  if (store.get('litoken', '')) popularGame(h, whose(g), i => people[i], (i, x) => { people[i] = x; if (g.a) g.a[i][5] = x; }).then(() => g.a && save()).catch(e => console.warn('popularity', e));
   try {
     const a = await Promise.all(fs.map(f => score(f, NODES).then(r => { progress(`${++d} of ${fs.length} positions`, d / fs.length); return r; })));
+    for (const i in people) a[i][5] = people[i];
     g.a = a; g.acc = rate(h, a, book).acc; save(); if (cur === g) rated = rate(hist, a, book);
   } catch (e) { clearQueue(); if (!stop) { failed = 'The chess engine could not start in this browser. Try opening the page in Chrome or Safari.'; console.error(e); } }
   busy = null; $('prog').hidden = !failed; if (failed) { $('progt').textContent = failed; $('prog').querySelector('i').style.width = 0; }
@@ -408,7 +421,7 @@ function subject() {
   return { san: m?.san, label: m ? n + m.san : 'the start', before, after, at: line ? line.at : ply, evalBefore: !inLine && p ? cur.a?.[p - 1] : null, evalAfter: !inLine ? cur.a?.[p] : null,
     rating: r && KINDS[r.k][0], info: { white: cur.w, black: cur.b, whiteElo: cur.we, blackElo: cur.be, result: cur.res, playerAsking: { w: 'White', b: 'Black' }[mine(cur)] || 'unknown', opening: o?.[2] || cur.on || 'none', moveBy: m ? (m.color === 'w' ? 'White' : 'Black') : null,
       rating: r ? KINDS[r.k][0] : inLine ? 'none: this move was tried in analysis, not played in the game' : 'not reviewed yet', winChanceLost: r ? Math.round(r.loss) : undefined,
-      ...(!inLine && p && cur.a?.[p - 1][4]?.length ? { engineTopMovesInstead: cur.a[p - 1][4].map(([u, s]) => ({ move: uciSan(before, u)?.san, evaluation: show(s).replace('−', '-'), ...(known(before)?.total ? { playedByPeople: pct(known(before).share[u] || 0) } : {}) })) } : {}),
+      ...(!inLine && p && cur.a?.[p - 1][4]?.length ? { engineTopMovesInstead: cur.a[p - 1][4].map(([u, s]) => ({ move: uciSan(before, u)?.san, evaluation: show(s).replace('−', '-'), ...(cur.a[p - 1][5]?.total ? { playedByPeople: pct(cur.a[p - 1][5].share[u] || 0) } : {}) })) } : {}),
       gameMovesSoFar: hist.slice(0, inLine ? line.at : p).map(x => x.san).join(' '), ...(inLine ? { triedInstead: line.mv.slice(0, line.i).map(x => x.san).join(' ') } : {}) } };
 }
 function chatTitle() { if ($('chat').hidden || !cur) return; const s = subject(); $('ct').textContent = s.san ? s.label + (s.rating ? ' · ' + s.rating : '') : 'Start of the game'; if (!talk.length && $('cs').hidden) drawChat(); }

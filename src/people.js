@@ -23,7 +23,6 @@ export async function finish(store) {
 export async function disconnect(store) {
   const t = store.get('litoken', ''); store.set('litoken', ''); cache.clear(); if (t) fetch('https://lichess.org/api/token', { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }).catch(() => {});
 }
-export const known = fen => cache.get(fen);
 // { total, share: { uci: 0..1 } }
 export async function popularity(fen, store) {
   if (cache.has(fen)) return cache.get(fen); const token = store.get('litoken', ''); if (!token || Date.now() < pauseUntil) return null;
@@ -33,5 +32,6 @@ export async function popularity(fen, store) {
   if (!r.ok) throw Error('explorer ' + r.status);
   const j = await r.json(), n = x => x.white + x.draws + x.black, total = n(j), share = {}, fix = { e1h1: 'e1g1', e1a1: 'e1c1', e8h8: 'e8g8', e8a8: 'e8c8' };
   for (const m of j.moves) share[/^O-O/.test(m.san) ? fix[m.uci] || m.uci : m.uci] = total ? n(m) / total : 0;
+  for (const u in share) share[u] = Math.round(share[u] * 1e4) / 1e4;
   const out = { total, share }; cache.set(fen, out); return out;
 }
