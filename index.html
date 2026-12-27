@@ -103,6 +103,8 @@ main{padding-block:20px 48px}
 .bar2{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.bar2>*{flex:1 1 150px;width:auto}
 .g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:none;border-top:1px solid var(--line);border-radius:0;padding:14px 4px;font-weight:400;align-items:start}
 .g:hover{background:var(--soft)}.g .who{font-weight:800}.g .o{grid-column:1/-1;display:grid;grid-template-columns:52px minmax(0,1fr);font-size:15px;gap:0 8px}.g .o span{color:var(--mute)}
+.fl{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px}.seg button{min-height:38px;background:none}.seg button[aria-pressed=true]{background:var(--act);color:var(--acti)}#fe{min-height:44px}.fi{grid-template-columns:minmax(0,1fr) auto}.wrap{display:flex;flex-wrap:wrap;gap:6px}.wrap:empty{display:none}.wrap button{min-height:38px;padding:4px 12px;font-size:15px}
+a.g{display:grid;text-decoration:none;color:inherit}#lv h3{margin-bottom:2px}#lv:not(:empty){margin-bottom:22px}.res.go2{background:#ffd23f;color:#0f1a3d}
 .res{justify-self:end;font-weight:800;font-size:14px;padding:2px 9px;border-radius:6px;background:var(--soft)}.res.w{background:#3a7d36;color:#fff}.res.x{background:#b3222c;color:#fff}
 .err{color:light-dark(#b01722,#ff9aa0);font-weight:600}
 .two{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:18px}
@@ -112,7 +114,9 @@ main{padding-block:20px 48px}
 <section id="v-games" hidden>
 <div class="add" id="auto" hidden><div class="im"><select id="ss" aria-label="Chess site"><option value="chess">Chess.com</option><option value="lichess">Lichess</option></select><input id="su" placeholder="Username" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your username"><button class="go" id="sb" aria-label="Get games">Get</button></div>
 <div id="sr" hidden><div id="sl" role="group" aria-label="Showing games for"></div></div><p id="sm" role="status"></p></div>
-<h2 id="gh"></h2><p class="mute" id="gs"></p><div class="bar2"><input id="q" type="search" placeholder="Search player or opening" aria-label="Search games"></div><div id="gl"></div><button id="more" style="width:100%">Show more</button><button id="so" style="width:100%" hidden>Load older games</button></section>
+<h2 id="gh"></h2><p class="mute" id="gs"></p><div class="bar2"><input id="q" type="search" placeholder="Search player or opening" aria-label="Search games"></div><div class="fl"><div class="seg" role="group" aria-label="Which games to show"><button id="fa">All</button><button id="fr">Friends</button></div><button id="fe" hidden>Edit friends</button></div>
+<div id="fp" class="add" hidden><div class="im fi"><input id="fn" placeholder="Friend’s username" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Friend’s username"><button class="go" id="fb">Add</button></div><div id="fc" class="wrap"></div><p class="mute" id="fh">Tap people you’ve played to add them</p><div id="fo" class="wrap"></div></div>
+<div id="lv"></div><div id="gl"></div><button id="more" style="width:100%">Show more</button><button id="so" style="width:100%" hidden>Load older games</button></section>
 <section id="v-openings" hidden><button id="ok" hidden>← All openings</button><h2 id="oh"></h2><p class="mute" id="os"></p><div class="two" id="ot"></div><div id="ol"></div><button id="om" style="width:100%" hidden>Show more</button></section>
 <div id="chat" role="dialog" aria-label="Ask AI" hidden><div class="ch"><b id="ct"></b><button id="cp" aria-label="Previous move">◀&#xFE0E;</button><button id="cn" aria-label="Next move">▶&#xFE0E;</button><button id="ch" aria-label="Expand chat">Expand</button><button id="cg">Settings</button><button id="cx" aria-label="Close chat">✕</button></div>
 <div id="cs" hidden><p><b>Connect Google Gemini</b></p><p>The AI uses your own free Google key. Create one, copy it, then come back and paste it below. You only do this once in this browser.</p><a class="btn go" id="cl" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key from Google</a>
@@ -3825,6 +3829,7 @@ function read({ h, t }, book2) {
     ob: own.b?.[2] || ""
   };
   if (h.FEN && h.FEN !== START) g.fen = h.FEN;
+  if (h.EndDate && /\d/.test(h.EndDate)) g.end = h.EndDate + " " + (h.EndTime || "").slice(0, 8);
   g.id = [g.w, g.b, g.date, g.time, g.s].join("|");
   return g;
 }
@@ -4105,21 +4110,69 @@ $("own").onclick = () => {
   go("games");
   scrollTo(0, 0);
 };
+var when = (g) => g.end || `${g.date} ${g.time}`;
+var newest = (a, b) => when(b).localeCompare(when(a));
+var pace = (tc) => {
+  const d = /^1\/(\d+)$/.exec(tc || "");
+  return d ? ((n) => n === 1 ? "1 day a move" : n + " days a move")(Math.round(d[1] / 86400)) : "";
+};
+var opponent = (g) => {
+  const s = mine(g);
+  return s === "w" ? g.b : s === "b" ? g.w : "";
+};
+var friends = store.get("friends", []);
+var onlyFriends = false;
+var isFriend = (n) => !!n && friends.some((f) => f.toLowerCase() === n.toLowerCase());
+function drawFriends() {
+  $("fa").setAttribute("aria-pressed", !onlyFriends);
+  $("fr").setAttribute("aria-pressed", onlyFriends);
+  $("fe").hidden = !onlyFriends;
+  if ($("fp").hidden) return;
+  const c = {};
+  games.forEach((g) => {
+    const o = opponent(g);
+    if (o) c[o] = (c[o] || 0) + 1;
+  });
+  $("fc").innerHTML = friends.map((f) => `<button class="go" data-off="${esc(f)}" aria-label="Remove ${esc(f)} from friends">${esc(f)} ✕</button>`).join("");
+  const top = Object.entries(c).filter(([n]) => !isFriend(n)).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  $("fo").innerHTML = top.map(([n, k]) => `<button data-add="${esc(n)}">${esc(n)} (${k})</button>`).join("");
+  $("fh").hidden = !top.length;
+}
+function setFriends(list) {
+  friends = list;
+  store.set("friends", friends);
+  limit = PAGE;
+  drawGames();
+}
+var addFriend = (n) => {
+  n = n.trim();
+  if (n && !isFriend(n)) setFriends([...friends, n]);
+};
+function drawLive() {
+  const list = sample || !player ? [] : (store.get("live", {})[idOf(player)] || []).filter((x) => !onlyFriends || isFriend(opponent(x)));
+  $("lv").innerHTML = !list.length ? "" : `<h3>In progress</h3><p class="mute">You can review these once they end.</p>` + list.map((x) => `<a class="g" href="${esc(x.link)}" target="_blank" rel="noopener"><span class="who">${esc(x.w)} vs ${esc(x.b)}</span><span class="res ${x.turn === mine(x) ? "go2" : ""}">${x.turn === mine(x) ? "Your move" : "Their move"}</span><span class="mute" style="grid-column:1/-1">${esc([x.on, pace(x.tc)].filter(Boolean).join(" · "))}</span></a>`).join("");
+}
 function row([g, i]) {
   const o = outcome(g), r = o ? { w: "Won", x: "Lost", d: "Draw" }[o] : g.res.replace(/1\/2-1\/2/, "½–½").replace("-", "–");
   return `<button class="g" data-i="${i}"><span class="who">${esc(g.w)} vs ${esc(g.b)}</span><span class="res ${o || ""}">${esc(r)}</span>
 <span class="o"><span>White</span><b>${esc(g.ow || "No named opening")}</b><span>Black</span><b>${esc(g.ob || "No named opening")}</b></span>
-<span class="mute">${esc([g.date.replace(/\.+$/, ""), g.eco, Math.ceil(g.s.split(" ").length / 2) + " moves"].filter(Boolean).join(" · "))}</span><span class="mute">${g.acc ? g.acc.map((x) => x ?? "–").join(" / ") + " accuracy" : "Not reviewed"}</span></button>`;
+<span class="mute">${esc([when(g).slice(0, 10).trim().replace(/\.+$/, ""), pace(g.tc), g.eco, Math.ceil(g.s.split(" ").length / 2) + " moves"].filter(Boolean).join(" · "))}</span><span class="mute">${g.acc ? g.acc.map((x) => x ?? "–").join(" / ") + " accuracy" : "Not reviewed"}</span></button>`;
 }
 function drawGames() {
   const n = games.length, done = games.filter((g) => g.a).length;
   $("gh").textContent = sample ? "Three famous games to try" : n + (n === 1 ? " game" : " games");
   $("gs").textContent = sample ? "These samples disappear when you add your own." : full || `${done} reviewed`;
   $("q").hidden = sample;
-  const q = $("q").value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(" ").toLowerCase().includes(q));
-  $("gl").innerHTML = hit.slice(0, limit).map(row).join("") || `<p>${q ? "No games match that search." : "No games yet for this player."}</p>`;
+  const q = $("q").value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => (!onlyFriends || isFriend(opponent(g))) && (!q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(" ").toLowerCase().includes(q)));
+  document.querySelector(".fl").hidden = sample;
+  if (sample) onlyFriends = false;
+  if (sample || !onlyFriends) $("fp").hidden = true;
+  drawFriends();
+  drawLive();
+  if (onlyFriends) $("gh").textContent = `${hit.length} ${hit.length === 1 ? "game" : "games"} with friends`;
+  $("gl").innerHTML = hit.slice(0, limit).map(row).join("") || `<p>${q ? "No games match that search." : onlyFriends ? friends.length ? "No games with these friends yet." : "Add a friend above to see your games together." : "No games yet for this player."}</p>`;
   $("more").hidden = hit.length <= limit;
-  $("so").hidden = sample || !player || !!q || hit.length > limit || !store.get("sync", {})[idOf(player)]?.more;
+  $("so").hidden = sample || !player || !!q || onlyFriends || hit.length > limit || !store.get("sync", {})[idOf(player)]?.more;
 }
 $("gl").onclick = $("ol").onclick = (e) => {
   const b = e.target.closest("[data-i]");
@@ -4133,6 +4186,35 @@ $("more").onclick = () => {
   limit += PAGE;
   drawGames();
 };
+$("fa").onclick = () => {
+  onlyFriends = false;
+  limit = PAGE;
+  drawGames();
+};
+$("fr").onclick = () => {
+  onlyFriends = true;
+  $("fp").hidden = friends.length > 0;
+  $("fe").textContent = $("fp").hidden ? "Edit friends" : "Done";
+  limit = PAGE;
+  drawGames();
+};
+$("fe").onclick = () => {
+  $("fp").hidden = !$("fp").hidden;
+  $("fe").textContent = $("fp").hidden ? "Edit friends" : "Done";
+  drawFriends();
+};
+$("fb").onclick = () => {
+  addFriend($("fn").value);
+  $("fn").value = "";
+};
+$("fn").onkeydown = (e) => {
+  if (e.key === "Enter") $("fb").click();
+};
+$("fp").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b?.dataset.add) addFriend(b.dataset.add);
+  if (b?.dataset.off) setFriends(friends.filter((f) => f !== b.dataset.off));
+});
 $("q").oninput = () => {
   limit = PAGE;
   drawGames();
@@ -4140,7 +4222,7 @@ $("q").oninput = () => {
 async function add(text, id) {
   await ready;
   const parts = split(text), have = new Map(all.map((g) => [g.id, g])), fresh2 = [];
-  let n = 0;
+  let n = 0, dated = false;
   for (let i = 0; i < parts.length; i++) {
     if (i % 30 === 29) await new Promise((r) => setTimeout(r));
     let g = null;
@@ -4151,6 +4233,10 @@ async function add(text, id) {
     if (!g) continue;
     const old = have.get(g.id);
     if (old) {
+      if (g.end && !old.end) {
+        old.end = g.end;
+        dated = true;
+      }
       if (!old.own.includes(id)) {
         old.own.push(id);
         n++;
@@ -4162,8 +4248,8 @@ async function add(text, id) {
     fresh2.push(g);
     n++;
   }
-  if (n) {
-    all = fresh2.concat(all).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  if (n || dated) {
+    all = fresh2.concat(all).sort(newest);
     save();
     showPlayer();
   }
@@ -4209,6 +4295,9 @@ function forget(a) {
   const id = idOf(a), rest = accounts().filter((x) => !same(x, a)), st = store.get("sync", {});
   delete st[id];
   store.set("sync", st);
+  const lv = store.get("live", {});
+  delete lv[id];
+  store.set("live", lv);
   store.set("accts", rest);
   all.forEach((g) => {
     g.own = g.own.filter((x) => x !== id);
@@ -4271,7 +4360,7 @@ async function sync(older) {
       if (st.to && !older) {
         want = [];
         const now = /* @__PURE__ */ new Date(), end = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
-        let [y, m] = st.to.split("/").map(Number);
+        let [y, m] = (st.v ? st.to : st.from || st.to).split("/").map(Number);
         for (let k = ""; want.length < 24 && (k = `${y}/${String(m).padStart(2, "0")}`) <= end; m === 12 ? (y++, m = 1) : m++) want.push(k);
         if (!want.length) want.push(st.to);
       } else {
@@ -4280,7 +4369,7 @@ async function sync(older) {
         st.more = months.some((m) => m < (want[0] || st.from));
       }
       if (!known) usePlayer(who);
-      const seen = new Set(all.filter((g) => g.own.includes(id)).map((g) => g.link));
+      const seen = new Set(all.filter((g) => g.end && g.own.includes(id)).map((g) => g.link));
       for (const m of [...want].reverse()) {
         if (!older) say(`Loading ${m.replace("/", "-")}…`);
         let g;
@@ -4292,6 +4381,22 @@ async function sync(older) {
         }
         n += await add(g.filter((x) => x.pgn && x.rules === "chess" && !seen.has(/\[Link "([^"]+)"\]/.exec(x.pgn)?.[1])).map((x) => x.pgn).join("\n\n"), id);
       }
+      try {
+        const cur2 = (await (await get(base.slice(0, -1) + "?t=" + Math.floor(Date.now() / 15e3))).json()).games, name = (x) => decodeURIComponent(String(x).split("/").pop());
+        const live = cur2.filter((x) => /^https:\/\/(www\.)?chess\.com\//.test(x.url)).sort((a, b) => (a.move_by || 9e12) - (b.move_by || 9e12)).map((x) => {
+          const p = split(x.pgn || "")[0];
+          let g = null;
+          try {
+            g = p && x.rules === "chess" ? read(p, book) : null;
+          } catch {
+          }
+          return { w: g?.w || name(x.white), b: g?.b || name(x.black), on: g?.on || (x.rules === "chess" ? "" : x.rules), tc: x.time_control, link: x.url, turn: x.turn === "black" ? "b" : "w" };
+        });
+        store.set("live", { ...store.get("live", {}), [id]: live });
+      } catch (e) {
+        console.warn("ongoing games", e);
+      }
+      st.v = 2;
       if (want.length) {
         st.from = [st.from, ...want].filter(Boolean).sort()[0];
         st.to = [st.to, ...want].filter(Boolean).sort().at(-1);
@@ -4563,7 +4668,7 @@ function draw() {
     return `<td><button data-k="${k}" data-c="${c}" ${n ? "" : "disabled"} aria-label="${n} ${KINDS[k][0]}">${n}</button></td>`;
   }).join("")}</tr>`).join("");
   const url = /^https:\/\/(www\.)?(chess\.com|lichess\.org)\/\S+$/.test(g.link) ? ` · <a href="${esc(g.link)}" target="_blank" rel="noopener">Original game</a>` : "";
-  $("meta").innerHTML = esc([g.date.replace(/\.+$/, ""), g.eco, g.res].filter(Boolean).join(" · ")) + url + (rated ? "<br>Accuracy uses Lichess’s published formula, so it won’t match chess.com exactly." : "");
+  $("meta").innerHTML = esc([when(g).slice(0, 10).trim().replace(/\.+$/, ""), g.eco, g.res].filter(Boolean).join(" · ")) + url + (rated ? "<br>Accuracy uses Lichess’s published formula, so it won’t match chess.com exactly." : "");
 }
 function to(p) {
   closeSheets();
@@ -5013,6 +5118,7 @@ var ready = (async () => {
 var hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ view, id: cur?.id, ply }));
 function migrate() {
+  all.sort(newest);
   const list = accounts();
   if (player && !list.some((a) => same(a, player))) list.unshift(player);
   let changed = false;

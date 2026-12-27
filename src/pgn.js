@@ -34,6 +34,7 @@ export function read({ h, t }, book) {
   const g = { w: h.White || 'White', b: h.Black || 'Black', we: h.WhiteElo, be: h.BlackElo, res, date: (h.UTCDate || h.Date || '').replace(/\?/g, ''), time: h.UTCTime || h.StartTime || '', tc: h.TimeControl, link: h.Link || h.Site || '',
     s: sans.join(' '), eco: last?.[1] || h.ECO || '', on: last?.[2] || '', ow: own.w?.[2] || '', ob: own.b?.[2] || '' };
   if (h.FEN && h.FEN !== START) g.fen = h.FEN;
+  if (h.EndDate && /\d/.test(h.EndDate)) g.end = h.EndDate + ' ' + (h.EndTime || '').slice(0, 8);
   g.id = [g.w, g.b, g.date, g.time, g.s].join('|');
   return g;
 }

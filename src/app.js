@@ -39,34 +39,61 @@ for (const x of ['games', 'review', 'openings']) $('t-' + x).onclick = () => { g
 $('own').onclick = () => { go('games'); scrollTo(0, 0); };
 
 /* ---------- games list ---------- */
+// Correspondence games can run for weeks, so games are ordered and dated by when they ended.
+const when = g => g.end || `${g.date} ${g.time}`, newest = (a, b) => when(b).localeCompare(when(a));
+const pace = tc => { const d = /^1\/(\d+)$/.exec(tc || ''); return d ? (n => n === 1 ? '1 day a move' : n + ' days a move')(Math.round(d[1] / 86400)) : ''; };
+const opponent = g => { const s = mine(g); return s === 'w' ? g.b : s === 'b' ? g.w : ''; };
+let friends = store.get('friends', []), onlyFriends = false;
+const isFriend = n => !!n && friends.some(f => f.toLowerCase() === n.toLowerCase());
+function drawFriends() {
+  $('fa').setAttribute('aria-pressed', !onlyFriends); $('fr').setAttribute('aria-pressed', onlyFriends); $('fe').hidden = !onlyFriends;
+  if ($('fp').hidden) return; const c = {}; games.forEach(g => { const o = opponent(g); if (o) c[o] = (c[o] || 0) + 1; });
+  $('fc').innerHTML = friends.map(f => `<button class="go" data-off="${esc(f)}" aria-label="Remove ${esc(f)} from friends">${esc(f)} ✕</button>`).join('');
+  const top = Object.entries(c).filter(([n]) => !isFriend(n)).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  $('fo').innerHTML = top.map(([n, k]) => `<button data-add="${esc(n)}">${esc(n)} (${k})</button>`).join(''); $('fh').hidden = !top.length;
+}
+function setFriends(list) { friends = list; store.set('friends', friends); limit = PAGE; drawGames(); }
+const addFriend = n => { n = n.trim(); if (n && !isFriend(n)) setFriends([...friends, n]); };
+// Games still being played: listed only. Engine help during a game breaks chess.com's fair play rules, so there is no review.
+function drawLive() {
+  const list = sample || !player ? [] : (store.get('live', {})[idOf(player)] || []).filter(x => !onlyFriends || isFriend(opponent(x)));
+  $('lv').innerHTML = !list.length ? '' : `<h3>In progress</h3><p class="mute">You can review these once they end.</p>` + list.map(x => `<a class="g" href="${esc(x.link)}" target="_blank" rel="noopener"><span class="who">${esc(x.w)} vs ${esc(x.b)}</span><span class="res ${x.turn === mine(x) ? 'go2' : ''}">${x.turn === mine(x) ? 'Your move' : 'Their move'}</span><span class="mute" style="grid-column:1/-1">${esc([x.on, pace(x.tc)].filter(Boolean).join(' · '))}</span></a>`).join('');
+}
 function row([g, i]) {
   const o = outcome(g), r = o ? { w: 'Won', x: 'Lost', d: 'Draw' }[o] : g.res.replace(/1\/2-1\/2/, '½–½').replace('-', '–');
   return `<button class="g" data-i="${i}"><span class="who">${esc(g.w)} vs ${esc(g.b)}</span><span class="res ${o || ''}">${esc(r)}</span>
 <span class="o"><span>White</span><b>${esc(g.ow || 'No named opening')}</b><span>Black</span><b>${esc(g.ob || 'No named opening')}</b></span>
-<span class="mute">${esc([g.date.replace(/\.+$/, ''), g.eco, Math.ceil(g.s.split(' ').length / 2) + ' moves'].filter(Boolean).join(' · '))}</span><span class="mute">${g.acc ? g.acc.map(x => x ?? '–').join(' / ') + ' accuracy' : 'Not reviewed'}</span></button>`;
+<span class="mute">${esc([when(g).slice(0, 10).trim().replace(/\.+$/, ''), pace(g.tc), g.eco, Math.ceil(g.s.split(' ').length / 2) + ' moves'].filter(Boolean).join(' · '))}</span><span class="mute">${g.acc ? g.acc.map(x => x ?? '–').join(' / ') + ' accuracy' : 'Not reviewed'}</span></button>`;
 }
 function drawGames() {
   const n = games.length, done = games.filter(g => g.a).length;
   $('gh').textContent = sample ? 'Three famous games to try' : n + (n === 1 ? ' game' : ' games');
   $('gs').textContent = sample ? 'These samples disappear when you add your own.' : full || `${done} reviewed`;
   $('q').hidden = sample; 
-  const q = $('q').value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(' ').toLowerCase().includes(q));
-  $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || `<p>${q ? 'No games match that search.' : 'No games yet for this player.'}</p>`;
-  $('more').hidden = hit.length <= limit; $('so').hidden = sample || !player || !!q || hit.length > limit || !store.get('sync', {})[idOf(player)]?.more;
+  const q = $('q').value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => (!onlyFriends || isFriend(opponent(g))) && (!q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(' ').toLowerCase().includes(q)));
+  document.querySelector('.fl').hidden = sample; if (sample) onlyFriends = false; if (sample || !onlyFriends) $('fp').hidden = true; drawFriends(); drawLive();
+  if (onlyFriends) $('gh').textContent = `${hit.length} ${hit.length === 1 ? 'game' : 'games'} with friends`;
+  $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || `<p>${q ? 'No games match that search.' : onlyFriends ? friends.length ? 'No games with these friends yet.' : 'Add a friend above to see your games together.' : 'No games yet for this player.'}</p>`;
+  $('more').hidden = hit.length <= limit; $('so').hidden = sample || !player || !!q || onlyFriends || hit.length > limit || !store.get('sync', {})[idOf(player)]?.more;
 }
 $('gl').onclick = $('ol').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { open(games[b.dataset.i]); go('review'); scrollTo(0, 0); } };
 $('more').onclick = () => { limit += PAGE; drawGames(); };
+$('fa').onclick = () => { onlyFriends = false; limit = PAGE; drawGames(); };
+$('fr').onclick = () => { onlyFriends = true; $('fp').hidden = friends.length > 0; $('fe').textContent = $('fp').hidden ? 'Edit friends' : 'Done'; limit = PAGE; drawGames(); };
+$('fe').onclick = () => { $('fp').hidden = !$('fp').hidden; $('fe').textContent = $('fp').hidden ? 'Edit friends' : 'Done'; drawFriends(); };
+$('fb').onclick = () => { addFriend($('fn').value); $('fn').value = ''; }; $('fn').onkeydown = e => { if (e.key === 'Enter') $('fb').click(); };
+$('fp').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.add) addFriend(b.dataset.add); if (b?.dataset.off) setFriends(friends.filter(f => f !== b.dataset.off)); });
 $('q').oninput = () => { limit = PAGE; drawGames(); };
 async function add(text, id) {
-  await ready; const parts = split(text), have = new Map(all.map(g => [g.id, g])), fresh = []; let n = 0;
+  await ready; const parts = split(text), have = new Map(all.map(g => [g.id, g])), fresh = []; let n = 0, dated = false;
   for (let i = 0; i < parts.length; i++) {
     if (i % 30 === 29) await new Promise(r => setTimeout(r));
     let g = null; try { g = read(parts[i], book); } catch { }
     if (!g) continue; const old = have.get(g.id);
-    if (old) { if (!old.own.includes(id)) { old.own.push(id); n++; } continue; }
+    if (old) { if (g.end && !old.end) { old.end = g.end; dated = true; } if (!old.own.includes(id)) { old.own.push(id); n++; } continue; }
     g.own = [id]; have.set(g.id, g); fresh.push(g); n++;
   }
-  if (n) { all = fresh.concat(all).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)); save(); showPlayer(); }
+  if (n || dated) { all = fresh.concat(all).sort(newest); save(); showPlayer(); }
   return n;
 }
 // Put the current player's games on screen, or the samples if no one is saved.
@@ -82,7 +109,7 @@ function usePlayer(a) {
   $('ss').value = a.site; $('su').value = a.u; drawAccounts(); if (changed) showPlayer();
 }
 function forget(a) {
-  const id = idOf(a), rest = accounts().filter(x => !same(x, a)), st = store.get('sync', {}); delete st[id]; store.set('sync', st); store.set('accts', rest);
+  const id = idOf(a), rest = accounts().filter(x => !same(x, a)), st = store.get('sync', {}); delete st[id]; store.set('sync', st); const lv = store.get('live', {}); delete lv[id]; store.set('live', lv); store.set('accts', rest);
   all.forEach(g => { g.own = g.own.filter(x => x !== id); }); all = all.filter(g => g.own.length); save(); $('sm').textContent = '';
   if (!same(a, player)) return drawAccounts();
   if (busy) halt(); player = null; cur = null; store.set('acct', null); if (rest.length) usePlayer(rest[0]); else { $('su').value = ''; drawAccounts(); showPlayer(); }
@@ -109,18 +136,25 @@ async function sync(older) {
     if (site === 'chess') {
       const base = `https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/`; let want;
       if (st.to && !older) { // Known player: go straight to the months since the last check instead of asking for the list first.
-        want = []; const now = new Date(), end = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}`; let [y, m] = st.to.split('/').map(Number);
+        want = []; const now = new Date(), end = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}`; let [y, m] = (st.v ? st.to : st.from || st.to).split('/').map(Number);
         for (let k = ''; want.length < 24 && (k = `${y}/${String(m).padStart(2, '0')}`) <= end; m === 12 ? (y++, m = 1) : m++) want.push(k); if (!want.length) want.push(st.to);
       } else {
         const months = (await (await get(base + 'archives')).json()).archives.map(x => x.split('/').slice(-2).join('/')).filter(x => /^\d{4}\/\d\d$/.test(x)).sort();
         want = older ? months.filter(m => m < st.from).slice(-3) : months.slice(-3); st.more = months.some(m => m < (want[0] || st.from));
       }
       if (!known) usePlayer(who);
-      const seen = new Set(all.filter(g => g.own.includes(id)).map(g => g.link)); // no need to read these again
+      const seen = new Set(all.filter(g => g.end && g.own.includes(id)).map(g => g.link)); // no need to read these again
       for (const m of [...want].reverse()) { // one at a time: chess.com turns away parallel requests
         if (!older) say(`Loading ${m.replace('/', '-')}…`); let g; try { g = (await (await get(base + m + fresh(m))).json()).games; } catch (e) { if (e.none && st.to) continue; throw e; }
         n += await add(g.filter(x => x.pgn && x.rules === 'chess' && !seen.has(/\[Link "([^"]+)"\]/.exec(x.pgn)?.[1])).map(x => x.pgn).join('\n\n'), id);
       }
+      try { // games still being played
+        const cur = (await (await get(base.slice(0, -1) + '?t=' + Math.floor(Date.now() / 15000))).json()).games, name = x => decodeURIComponent(String(x).split('/').pop());
+        const live = cur.filter(x => /^https:\/\/(www\.)?chess\.com\//.test(x.url)).sort((a, b) => (a.move_by || 9e12) - (b.move_by || 9e12)).map(x => { const p = split(x.pgn || '')[0]; let g = null; try { g = p && x.rules === 'chess' ? read(p, book) : null; } catch { }
+          return { w: g?.w || name(x.white), b: g?.b || name(x.black), on: g?.on || (x.rules === 'chess' ? '' : x.rules), tc: x.time_control, link: x.url, turn: x.turn === 'black' ? 'b' : 'w' }; });
+        store.set('live', { ...store.get('live', {}), [id]: live });
+      } catch (e) { console.warn('ongoing games', e); }
+      st.v = 2;
       if (want.length) { st.from = [st.from, ...want].filter(Boolean).sort()[0]; st.to = [st.to, ...want].filter(Boolean).sort().at(-1); }
     } else {
       const q = new URLSearchParams({ max: 200 }), t0 = Date.now(); if (older && st.first) q.set('until', st.first - 1); else if (st.last) { q.set('since', st.last); q.set('max', 1000); }
@@ -246,7 +280,7 @@ function draw() {
   $('mv').innerHTML = h; const on = $('mv').querySelector('.on'); $('mv').scrollTop = on ? on.offsetTop - 120 : 0;
   $('acc').innerHTML = !rated ? '<tr><td>Review this game to see accuracy.</td></tr>' : `<tr class="big"><th>Accuracy</th><td>${ac[0] ?? '–'}</td><td>${ac[1] ?? '–'}</td></tr><tr><th></th><td>White</td><td>Black</td></tr>` + Object.keys(KINDS).map(k => `<tr><th>${badge(k)}${KINDS[k][0]}</th>${['w', 'b'].map(c => { const n = rated.moves.filter((m, i) => m.k === k && hist[i].color === c).length; return `<td><button data-k="${k}" data-c="${c}" ${n ? '' : 'disabled'} aria-label="${n} ${KINDS[k][0]}">${n}</button></td>`; }).join('')}</tr>`).join('');
   const url = /^https:\/\/(www\.)?(chess\.com|lichess\.org)\/\S+$/.test(g.link) ? ` · <a href="${esc(g.link)}" target="_blank" rel="noopener">Original game</a>` : '';
-  $('meta').innerHTML = esc([g.date.replace(/\.+$/, ''), g.eco, g.res].filter(Boolean).join(' · ')) + url + (rated ? '<br>Accuracy uses Lichess’s published formula, so it won’t match chess.com exactly.' : '');
+  $('meta').innerHTML = esc([when(g).slice(0, 10).trim().replace(/\.+$/, ''), g.eco, g.res].filter(Boolean).join(' · ')) + url + (rated ? '<br>Accuracy uses Lichess’s published formula, so it won’t match chess.com exactly.' : '');
 }
 function to(p) { closeSheets(); if (!hist.length) return; line = sel = null; ply = Math.max(0, Math.min(hist.length, p)); draw(); }
 const step = d => { if (line) { const i = line.i + d; if (i < 0) return to(line.at); if (i <= line.mv.length) { line.i = i; sel = null; probe(); draw(); } } else to(ply + d); };
@@ -380,6 +414,7 @@ const ready = (async () => { for (const r of await fetch('openings.json').then(r
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ view, id: cur?.id, ply }));
 // Earlier versions kept one mixed list; work out which account each game belongs to.
 function migrate() {
+  all.sort(newest);
   const list = accounts(); if (player && !list.some(a => same(a, player))) list.unshift(player); let changed = false;
   for (const g of all) {
     if (g.own?.length) continue; changed = true; const site = /lichess/.test(g.link) ? 'lichess' : 'chess';
