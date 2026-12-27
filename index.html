@@ -58,7 +58,7 @@ main{padding-block:20px 48px}
 .acc{width:100%;border-collapse:collapse}.acc td,.acc th{padding:4px 6px;text-align:center;font-weight:600}.acc th{font-weight:400;text-align:left}.acc .big td{font-size:30px;font-weight:800;line-height:1.2}.acc th span{vertical-align:middle;margin-right:8px}.acc button{min-height:32px;padding:0 10px;min-width:44px;background:none}
 .acc button:not(:disabled){text-decoration:underline;text-underline-offset:3px}
 #mv{max-height:300px;overflow:auto;display:grid;grid-template-columns:38px 1fr 1fr;gap:2px;position:relative}#mv span.n{color:var(--mute);padding:7px 0}#mv button{justify-content:flex-start;background:none;min-height:38px;padding:4px 8px;gap:6px}#mv button.on{background:var(--act);color:var(--acti)}#mv .bdg{width:20px;height:20px;font-size:11px}
-.run{display:grid;grid-template-columns:1fr auto;gap:8px}.pg{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pg i{display:block;height:100%;background:var(--act)}
+.pg{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pg i{display:block;height:100%;background:var(--act)}
 .sheet{display:grid;gap:14px;align-content:start}.shh{display:flex;justify-content:space-between;align-items:center}
 /* Phones: the Review tab is one fixed screen. Moves and accuracy open on top of it. */
 @media(max-width:859.98px),(max-height:500.98px){
@@ -92,10 +92,10 @@ main{padding-block:20px 48px}
 <div class="pl"><b id="pbot"></b><span id="abot"></span></div>
 <div class="ctl"><div class="cr"><button id="c-first" aria-label="First position">⏮&#xFE0E;</button><button id="c-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="c-next" aria-label="Next move">▶&#xFE0E;</button><button id="c-last" aria-label="Last position">⏭&#xFE0E;</button><button id="c-ai" class="go" hidden>Ask AI</button></div><div class="cr c2"><button id="c-flip">Flip</button><button id="c-key">Key move</button><button id="c-moves">Moves</button><button id="c-acc">Accuracy</button><button id="c-share">Share</button></div></div>
 </div><div class="side"><div class="say" id="say" aria-live="polite"></div>
-<div id="runhere"><div id="runbox"><div class="run"><select id="lvl" aria-label="Review depth"><option value="80000">Quick review</option><option value="250000">Standard review</option><option value="1000000">Deep review</option></select><button class="go" id="run">Review game</button></div></div></div>
+<div id="runhere"><div id="runbox"><button class="go" id="run" style="width:100%">Review game</button></div></div>
 <div id="prog" hidden><p id="progt" class="mute"></p><div class="pg"><i></i></div></div>
 <div class="sheet" id="sh-moves"><div class="shh"><h2>Moves</h2><button data-close>Close</button></div><div id="mv"></div></div>
-<div class="sheet" id="sh-acc"><div class="shh"><h2>Accuracy</h2><button data-close>Close</button></div><table class="acc" id="acc"></table><svg id="gr" role="img" aria-label="Evaluation graph"></svg><div class="op" id="op"></div><div id="again"></div><p class="mute" id="meta"></p></div></div></div></section>
+<div class="sheet" id="sh-acc"><div class="shh"><h2>Accuracy</h2><button data-close>Close</button></div><table class="acc" id="acc"></table><svg id="gr" role="img" aria-label="Evaluation graph"></svg><div class="op" id="op"></div><p class="mute" id="meta"></p></div></div></div></section>
 <style>
 .add{display:grid;gap:7px;background:var(--soft);border-radius:12px;padding:10px;margin-block:0 18px}.im{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}.im select{padding-inline:8px 4px}.im button{padding-inline:14px}#sm{font-size:14px;line-height:18px}#sm:empty{display:none}.add button:not(.go){background:var(--bg)}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 130px}
@@ -4025,6 +4025,7 @@ var $ = (i) => document.getElementById(i);
 var esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`);
 var badge = (k) => `<span class="bdg" style="background:var(--${k})">${KINDS[k][1]}</span>`;
 var PAGE = 10;
+var NODES = 8e4;
 var full = "";
 var store = { get(k, d) {
   try {
@@ -4689,11 +4690,9 @@ function draw() {
   lab.textContent = s == null ? "" : end.isCheckmate() ? "#" : isMate(s) ? show(s) : (Math.abs(s) / 100).toFixed(Math.abs(s) >= 1e3 ? 0 : 1);
   lab.style.cssText = `${wh !== flip ? "bottom" : "top"}:0;color:${wh ? "#0f1a3d" : "#fff"}`;
   $("say").innerHTML = coach();
-  $(g.a ? "again" : "runhere").append($("runbox"));
   $("rev").classList.toggle("un", !g.a);
   $("c-key").disabled = $("c-share").disabled = !rated;
-  $("runbox").hidden = !!busy;
-  $("run").textContent = g.a ? "Review again" : "Review game";
+  $("runbox").hidden = !!busy || !!g.a;
   $("op").innerHTML = `<div><span>White played</span><b>${esc(g.ow || "No named opening")}</b></div><div><span>Black played</span><b>${esc(g.ob || "No named opening")}</b></div>`;
   graph();
   const off = hist[0].color === "b" ? 1 : 0;
@@ -4901,12 +4900,12 @@ async function review(g) {
   if (busy) return;
   stop = false;
   busy = g;
-  const nodes = +$("lvl").value, h = history(g), fs = [h[0].before, ...h.map((m) => m.after)];
+  const h = history(g), fs = [h[0].before, ...h.map((m) => m.after)];
   let d = 0, failed = "";
   $("runbox").hidden = true;
   progress("Starting the engine…", 0);
   try {
-    const a = await Promise.all(fs.map((f) => score(f, nodes).then((r) => {
+    const a = await Promise.all(fs.map((f) => score(f, NODES).then((r) => {
       progress(`${++d} of ${fs.length} positions`, d / fs.length);
       return r;
     })));
@@ -4927,7 +4926,6 @@ async function review(g) {
     $("progt").textContent = failed;
     $("prog").querySelector("i").style.width = 0;
   }
-  $("runbox").hidden = false;
   if (view === "games") drawGames();
   if (view === "review") draw();
 }
@@ -4939,8 +4937,6 @@ $("run").onclick = () => {
   draw();
   review(g);
 };
-$("lvl").value = store.get("lvl", "80000");
-$("lvl").onchange = (e) => store.set("lvl", e.target.value);
 var talk = [];
 var talkOf = null;
 var thinking = false;

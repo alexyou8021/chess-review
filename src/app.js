@@ -7,7 +7,8 @@ import { encode, decode } from './share.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const badge = k => `<span class="bdg" style="background:var(--${k})">${KINDS[k][1]}</span>`;
-const PAGE = 10; let full = '';
+const PAGE = 10, NODES = 80000; // positions Stockfish searches for each move of a review
+let full = '';
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('cgr-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('cgr-' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 // all: every saved game. games: the ones on show, for the current player (or the samples).
 let book = new Map(), all = [], games = [], sample = false, view, cur = null, limit = PAGE;
@@ -294,7 +295,7 @@ function draw() {
   const s = scoreNow(), end = new Chess(position()), pct = s == null ? 50 : win(s); $('bar').className = flip ? 'f' : ''; $('bar').firstChild.style.height = pct + '%';
   const lab = $('bar').lastChild, wh = (s ?? 0) >= 0; lab.textContent = s == null ? '' : end.isCheckmate() ? '#' : isMate(s) ? show(s) : (Math.abs(s) / 100).toFixed(Math.abs(s) >= 1000 ? 0 : 1); lab.style.cssText = `${wh !== flip ? 'bottom' : 'top'}:0;color:${wh ? '#0f1a3d' : '#fff'}`;
   $('say').innerHTML = coach();
-  $(g.a ? 'again' : 'runhere').append($('runbox')); $('rev').classList.toggle('un', !g.a); $('c-key').disabled = $('c-share').disabled = !rated; $('runbox').hidden = !!busy; $('run').textContent = g.a ? 'Review again' : 'Review game';
+  $('rev').classList.toggle('un', !g.a); $('c-key').disabled = $('c-share').disabled = !rated; $('runbox').hidden = !!busy || !!g.a;
   $('op').innerHTML = `<div><span>White played</span><b>${esc(g.ow || 'No named opening')}</b></div><div><span>Black played</span><b>${esc(g.ob || 'No named opening')}</b></div>`;
   graph();
   const off = hist[0].color === 'b' ? 1 : 0; let h = '';
@@ -352,17 +353,16 @@ async function score(fen, nodes, first) {
 function progress(t, p) { $('prog').hidden = false; $('progt').textContent = t; $('prog').querySelector('i').style.width = p * 100 + '%'; }
 function halt() { stop = true; clearQueue(); }
 async function review(g) {
-  if (busy) return; stop = false; busy = g; const nodes = +$('lvl').value, h = history(g), fs = [h[0].before, ...h.map(m => m.after)]; let d = 0, failed = '';
+  if (busy) return; stop = false; busy = g; const h = history(g), fs = [h[0].before, ...h.map(m => m.after)]; let d = 0, failed = '';
   $('runbox').hidden = true; progress('Starting the engine…', 0);
   try {
-    const a = await Promise.all(fs.map(f => score(f, nodes).then(r => { progress(`${++d} of ${fs.length} positions`, d / fs.length); return r; })));
+    const a = await Promise.all(fs.map(f => score(f, NODES).then(r => { progress(`${++d} of ${fs.length} positions`, d / fs.length); return r; })));
     g.a = a; g.acc = rate(h, a, book).acc; save(); if (cur === g) rated = rate(hist, a, book);
   } catch (e) { clearQueue(); if (!stop) { failed = 'The chess engine could not start in this browser. Try opening the page in Chrome or Safari.'; console.error(e); } }
   busy = null; $('prog').hidden = !failed; if (failed) { $('progt').textContent = failed; $('prog').querySelector('i').style.width = 0; }
-  $('runbox').hidden = false; if (view === 'games') drawGames(); if (view === 'review') draw();
+  if (view === 'games') drawGames(); if (view === 'review') draw();
 }
 $('run').onclick = () => { closeSheets(); const g = cur; rated = null; g.a = null; draw(); review(g); };
-$('lvl').value = store.get('lvl', '80000'); $('lvl').onchange = e => store.set('lvl', e.target.value);
 /* ---------- Ask AI ---------- */
 let talk = [], talkOf = null, thinking = false; const lines = [];
 let big = false; const closeChat = () => { $('chat').hidden = true; big = false; document.documentElement.classList.remove('chatting'); };
