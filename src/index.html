@@ -87,6 +87,7 @@ main{padding-block:20px 48px}
 <style>
 .add{display:grid;gap:7px;background:var(--soft);border-radius:12px;padding:10px;margin-block:0 18px}.im{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}.im select{padding-inline:8px 4px}.im button{padding-inline:14px}#sm{font-size:14px;line-height:18px}#sm:empty{display:none}.add button:not(.go){background:var(--bg)}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 130px}
+#sr:not([hidden]){display:flex;gap:6px}#sl{flex:1}#pb{flex:none;min-height:38px;padding:4px 12px;font-size:15px}#pt{margin-top:6px;resize:none;user-select:text;-webkit-user-select:text}
 #sl{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#sl .chip{flex:none}#sl .chip button{min-height:38px;padding-block:4px;font-size:15px}.chip{display:flex;max-width:100%;background:var(--bg);border-radius:10px;overflow:hidden}#sl .chip button{background:none;border-radius:0;overflow-wrap:anywhere;text-align:left}.chip button+button{padding:8px 12px;color:var(--mute)}.chip.on{background:var(--act);color:var(--acti)}#sl .chip.on button{color:inherit}
 .bar2{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.bar2>*{flex:1 1 150px;width:auto}
 .g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:none;border-top:1px solid var(--line);border-radius:0;padding:14px 4px;font-weight:400;align-items:start}
@@ -100,7 +101,7 @@ a.g{display:grid;text-decoration:none;color:inherit}#lv h3{margin-bottom:2px}#lv
 </style>
 <section id="v-games" hidden>
 <div class="add" id="auto" hidden><div class="im"><select id="ss" aria-label="Chess site"><option value="chess">Chess.com</option><option value="lichess">Lichess</option></select><input id="su" placeholder="Username" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your username"><button class="go" id="sb" aria-label="Get games">Get</button></div>
-<div id="sr" hidden><div id="sl" role="group" aria-label="Showing games for"></div></div><p id="sm" role="status"></p></div>
+<div id="sr" hidden><div id="sl" role="group" aria-label="Showing games for"></div><button id="pb">Paste game</button></div><div id="px" hidden><p class="mute">In chess.com, open the game, tap Share and copy the PGN. Then paste it here.</p><textarea id="pt" rows="2" aria-label="Game PGN" placeholder="Paste the PGN"></textarea></div><p id="sm" role="status"></p></div>
 <h2 id="gh"></h2><p class="mute" id="gs"></p><div class="bar2"><input id="q" type="search" placeholder="Search player or opening" aria-label="Search games"></div><div id="lv"></div><div id="gl"></div><button id="more" style="width:100%">Show more</button><button id="so" style="width:100%" hidden>Load older games</button></section>
 <section id="v-openings" hidden><button id="ok" hidden>← All openings</button><h2 id="oh"></h2><p class="mute" id="os"></p><div class="two" id="ot"></div><div id="ol"></div><button id="om" style="width:100%" hidden>Show more</button></section>
 <div id="chat" role="dialog" aria-label="Ask AI" hidden><div class="ch"><b id="ct"></b><button id="cp" aria-label="Previous move">◀&#xFE0E;</button><button id="cn" aria-label="Next move">▶&#xFE0E;</button><button id="ch" aria-label="Expand chat">Expand</button><button id="cg">Settings</button><button id="cx" aria-label="Close chat">✕</button></div>

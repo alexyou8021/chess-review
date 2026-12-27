@@ -72,7 +72,10 @@ async function add(text, id) {
   for (let i = 0; i < parts.length; i++) {
     if (i % 30 === 29) await new Promise(r => setTimeout(r));
     let g = null; try { g = read(parts[i], book); } catch { }
-    if (!g) continue; const old = have.get(g.id);
+    if (!g) continue; let old = have.get(g.id);
+    if (!old && (old = all.find(x => x.pasted && x.s === g.s && x.w.toLowerCase() === g.w.toLowerCase() && x.b.toLowerCase() === g.b.toLowerCase()))) { // the official copy of a game you pasted earlier
+      have.delete(old.id); Object.assign(old, g, { own: old.own, a: old.a, acc: old.acc }); delete old.pasted; have.set(old.id, old); dated = true;
+    }
     if (old) { if (g.end && !old.end) { old.end = g.end; dated = true; } if (!old.own.includes(id)) { old.own.push(id); n++; } continue; }
     g.own = [id]; have.set(g.id, g); fresh.push(g); n++;
   }
@@ -110,6 +113,21 @@ async function get(url, headers) {
 // chess.com's delivery network can hand out a copy of the current month that is minutes old, hiding a game just finished.
 // A time in the address asks for the current one; it changes every 15 seconds, so quick repeats still share an answer.
 const fresh = m => { const d = new Date(); return m === `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}` ? '?t=' + Math.floor(d / 15000) : ''; };
+// chess.com's public feed can run many minutes behind, so a game you just finished can be pasted in and reviewed at once.
+async function paste(text) {
+  await ready; const say = (t, bad) => { $('sm').textContent = t; $('sm').className = bad ? 'err' : ''; }, ask = t => { $('px').hidden = false; $('pt').value = ''; say(t, true); };
+  const p = split(text || '').find(x => x.t.trim()), hasMoves = p && /(^|\s)1\.\s*\S/.test(p.t); if (!hasMoves) return ask(/chess\.com\/\S*game/.test(text || '') ? 'That’s the game’s link. The app needs the PGN: choose Copy PGN instead.' : 'No game found on the clipboard. Copy the game’s PGN first.');
+  let g = null; try { g = read(p, book); if (g) history(g); } catch { g = null; } if (!g) return ask('That game couldn’t be read. Variants such as Chess960 aren’t supported.');
+  if (!/^(1-0|0-1|1\/2-1\/2)$/.test(g.res)) return ask('That game isn’t finished. You can review it once it ends.');
+  const owner = [player, ...accounts()].find(a => a && side(g, a.u)); if (!owner) return ask(`That game is ${g.w} vs ${g.b}. Add your username above first.`);
+  let hit = all.find(x => x.s === g.s && x.w.toLowerCase() === g.w.toLowerCase() && x.b.toLowerCase() === g.b.toLowerCase());
+  if (!hit) { const d = new Date().toISOString(); g.end ||= d.slice(0, 10).replace(/-/g, '.') + ' ' + d.slice(11, 19); g.pasted = true; g.own = [idOf(owner)]; all = [g, ...all].sort(newest); save(); hit = g; }
+  $('px').hidden = true; $('pt').value = ''; say('Game added.'); if (!same(owner, player)) usePlayer(owner); else showPlayer();
+  open(hit); go('review'); if (!hit.a && !busy) $('run').click();
+}
+$('pb').onclick = async () => { if (!$('px').hidden) { $('px').hidden = true; return; } let t; try { t = await navigator.clipboard.readText(); } catch { $('px').hidden = false; $('pt').focus(); return; } paste(t); };
+$('pt').oninput = () => { if ($('pt').value.length > 20) paste($('pt').value); };
+
 // After you open the app, come back to it or tap Get, keep looking for a game you just finished:
 // every 20 seconds for up to 10 minutes, only while the app is on screen, stopping as soon as one arrives.
 let watch = 0, watchEnd = 0;
