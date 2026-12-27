@@ -8,13 +8,16 @@ const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[
 const badge = k => `<span class="bdg" style="background:var(--${k})">${KINDS[k][1]}</span>`;
 const PAGE = 10; let full = '';
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('cgr-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('cgr-' + k, JSON.stringify(v)); return true; } catch { return false; } } };
-let book = new Map(), games = [], sample = false, view, cur = null, limit = PAGE;
+// all: every saved game. games: the ones on show, for the current player (or the samples).
+let book = new Map(), all = [], games = [], sample = false, view, cur = null, limit = PAGE;
 let hist = [], fens = [], ply = 0, flip = false, rated = null, line = null, sel = null, busy = null, stop = false;
 
-const save = () => { if (!sample && !store.set('games', games)) $('gs').textContent = full = 'This browser is out of storage, so new games and reviews will be lost when you close the page.'; };
-// You are the player whose username imported the game (g.u).
+const save = () => { if (!store.set('games', all)) $('gs').textContent = full = 'This browser is out of storage, so new games and reviews will be lost when you close the page.'; };
+// You are the current player: one saved username at a time. g.own lists the accounts a game belongs to.
+let player = store.get('acct');
+const idOf = a => a.site + ':' + a.u.toLowerCase();
 const side = (g, u) => !u ? null : g.w.toLowerCase() === u.toLowerCase() ? 'w' : g.b.toLowerCase() === u.toLowerCase() ? 'b' : null;
-const mine = g => side(g, g.u);
+const mine = g => sample || !player ? null : side(g, player.u);
 const outcome = g => { const s = mine(g); return !s || g.res === '*' ? null : g.res.startsWith('1/2') ? 'd' : (g.res === '1-0') === (s === 'w') ? 'w' : 'x'; };
 const family = n => n.split(':')[0];
 
@@ -27,7 +30,7 @@ const fixed = matchMedia('(max-width:859.98px),(max-height:500.98px)'), locked =
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => { if (locked()) e.preventDefault(); }, { passive: false });
 document.addEventListener('touchmove', e => { if (locked() && e.cancelable && (e.touches.length > 1 || !e.target.closest?.('.sheet,.say,#cm,#cs,#ci'))) e.preventDefault(); }, { passive: false });
 function go(v) {
-  closeSheets(); if (v !== 'review') closeChat(); view = v; document.documentElement.classList.toggle('rv', v === 'review'); for (const x of ['games', 'review', 'openings']) { $('v-' + x).hidden = x !== v; $('t-' + x).setAttribute('aria-selected', x === v); }
+  if (v === 'review' && !cur) v = 'games'; closeSheets(); if (v !== 'review') closeChat(); view = v; document.documentElement.classList.toggle('rv', v === 'review'); for (const x of ['games', 'review', 'openings']) { $('v-' + x).hidden = x !== v; $('t-' + x).setAttribute('aria-selected', x === v); }
   if (v === 'games') drawGames(); if (v === 'openings') drawOpenings(); if (v === 'review' && cur) draw();
 }
 for (const x of ['games', 'review', 'openings']) $('t-' + x).onclick = () => { go(x); scrollTo(0, 0); };
@@ -47,7 +50,7 @@ function drawGames() {
   $('gs').textContent = sample ? 'These samples disappear when you add your own.' : full || `${done} reviewed`;
   $('clr').hidden = sample; $('q').hidden = sample; 
   const q = $('q').value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(' ').toLowerCase().includes(q));
-  $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || '<p>No games match that search.</p>';
+  $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || `<p>${q ? 'No games match that search.' : 'No games yet for this player.'}</p>`;
   $('more').hidden = hit.length <= limit;
 }
 $('gl').onclick = $('ol').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { open(games[b.dataset.i]); go('review'); scrollTo(0, 0); } };
@@ -55,24 +58,41 @@ $('more').onclick = () => { limit += PAGE; drawGames(); };
 $('q').oninput = () => { limit = PAGE; drawGames(); };
 let sure = 0;
 $('clr').onclick = () => { if (!sure) { $('clr').textContent = 'Tap again to remove'; sure = setTimeout(() => { sure = 0; $('clr').textContent = 'Remove all'; }, 3000); return; }
-  clearTimeout(sure); sure = 0; $('clr').textContent = 'Remove all'; halt(); games = []; save(); store.set('sync', {}); store.set('acct', null); drawAccounts(); loadSample().then(() => go('games')); };
+  clearTimeout(sure); sure = 0; $('clr').textContent = 'Remove all'; if (player) forget(player); };
 
-async function add(text, u) {
-  await ready; const parts = split(text), have = new Map(sample ? [] : games.map(g => [g.id, g])), fresh = [];
+async function add(text, id) {
+  await ready; const parts = split(text), have = new Map(all.map(g => [g.id, g])), fresh = []; let n = 0;
   for (let i = 0; i < parts.length; i++) {
     if (i % 15 === 14) await new Promise(r => setTimeout(r));
     let g = null; try { g = read(parts[i], book); } catch { }
-    if (!g) continue; const old = have.get(g.id); if (old) { old.u ||= u; continue; } g.u = u; have.set(g.id, g); fresh.push(g);
+    if (!g) continue; const old = have.get(g.id);
+    if (old) { if (!old.own.includes(id)) { old.own.push(id); n++; } continue; }
+    g.own = [id]; have.set(g.id, g); fresh.push(g); n++;
   }
-  if (!fresh.length) return 0;
-  if (sample) { halt(); games = []; sample = false; }
-  games = fresh.concat(games).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)); save();
-  if (!cur || !games.includes(cur)) { open(games[0]); if (view === 'review') go('games'); }
-  if (view === 'games') drawGames(); if (view === 'openings') drawOpenings(); return fresh.length;
+  if (n) { all = fresh.concat(all).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)); save(); showPlayer(); }
+  return n;
+}
+// Put the current player's games on screen, or the samples if no one is saved.
+function showPlayer() {
+  if (!player) { limit = PAGE; return loadSample().then(() => { picked = null; go('games'); }); }
+  sample = false; games = all.filter(g => g.own.includes(idOf(player)));
+  if (!games.includes(cur)) { if (busy) halt(); closeChat(); cur = null; if (games.length) open(games[0]); if (view === 'review') go('games'); }
+  if (view === 'games') drawGames(); if (view === 'openings') drawOpenings();
+}
+function usePlayer(a) {
+  const changed = !player || idOf(player) !== idOf(a); if (changed) { limit = PAGE; picked = null; $('q').value = ''; }
+  player = a; const list = accounts(); store.set('accts', list.some(x => same(x, a)) ? list : [...list, a]); store.set('acct', a);
+  $('ss').value = a.site; $('su').value = a.u; $('so').hidden = !store.get('sync', {})[idOf(a)]?.more; drawAccounts(); if (changed) showPlayer();
+}
+function forget(a) {
+  const id = idOf(a), rest = accounts().filter(x => !same(x, a)), st = store.get('sync', {}); delete st[id]; store.set('sync', st); store.set('accts', rest);
+  all.forEach(g => { g.own = g.own.filter(x => x !== id); }); all = all.filter(g => g.own.length); save(); $('sm').textContent = '';
+  if (!same(a, player)) return drawAccounts();
+  if (busy) halt(); player = null; cur = null; store.set('acct', null); if (rest.length) usePlayer(rest[0]); else { $('su').value = ''; $('so').hidden = true; drawAccounts(); showPlayer(); }
 }
 
 /* ---------- automatic import (standalone copy only: claude.ai pages can't reach other sites) ---------- */
-let syncing = false, lastSync = 0;
+let syncing = false, again = false, lastSync = 0;
 async function get(url, headers) {
   let r; try { r = await fetch(url, { headers }); } catch { throw Error('Could not reach the chess site. Check your connection and try again.'); }
   if (r.status === 404) throw Error('No player with that username was found.');
@@ -81,48 +101,50 @@ async function get(url, headers) {
   return r;
 }
 async function sync(older) {
-  const u = $('su').value.trim(), site = $('ss').value; if (!u || syncing) return;
-  const id = site + ':' + u.toLowerCase(), all = store.get('sync', {}), st = all[id] || {}, say = (t, bad) => { $('sm').textContent = t; $('sm').className = bad ? 'err' : ''; };
-  syncing = true; $('sb').disabled = $('so').disabled = true; let n = 0;
+  const u = $('su').value.trim(), site = $('ss').value; if (!u) return; if (syncing) { again = !older; return; }
+  const known = accounts().find(a => same(a, { site, u })), who = known || { site, u }, id = idOf(who), st = store.get('sync', {})[id] || {}, say = (t, bad) => { $('sm').textContent = t; $('sm').className = bad ? 'err' : ''; };
+  syncing = true; $('sb').disabled = $('so').disabled = true; let n = 0; if (known) usePlayer(known);
   try {
     say('Checking for new games…');
     if (site === 'chess') {
       const base = `https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/`, months = (await (await get(base + 'archives')).json()).archives.map(x => x.split('/').slice(-2).join('/')).filter(x => /^\d{4}\/\d\d$/.test(x)).sort();
+      if (!known) usePlayer(who);
       const want = older ? months.filter(m => m < st.from).slice(-3) : st.to ? months.filter(m => m >= st.to) : months.slice(-3);
       for (const m of want.reverse()) {
         say(`Loading ${m.replace('/', '-')}…`); const g = (await (await get(base + m)).json()).games.filter(x => x.pgn && x.rules === 'chess');
-        n += await add(g.map(x => x.pgn).join('\n\n'), u);
+        n += await add(g.map(x => x.pgn).join('\n\n'), id);
       }
       if (want.length) { st.from = [st.from, ...want].filter(Boolean).sort()[0]; st.to = [st.to, ...want].filter(Boolean).sort().at(-1); }
       st.more = months.some(m => m < st.from);
     } else {
       const q = new URLSearchParams({ max: 200 }), t0 = Date.now(); if (older && st.first) q.set('until', st.first - 1); else if (st.last) { q.set('since', st.last); q.set('max', 1000); }
-      const t = await (await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { Accept: 'application/x-chess-pgn' })).text(); n = await add(t, u);
+      const t = await (await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { Accept: 'application/x-chess-pgn' })).text(); if (!known) usePlayer(who); n = await add(t, id);
       const d = split(t).map(g => Date.parse(`${(g.h.UTCDate || '').replace(/\./g, '-')}T${g.h.UTCTime || '00:00:00'}Z`)).filter(Boolean);
       if (d.length) st.first = Math.min(st.first || Infinity, ...d); if (!older) st.last = t0 - 6 * 36e5; if (older || !('more' in st)) st.more = d.length >= 200;
     }
-    all[id] = st; store.set('sync', all); remember(site, u); lastSync = Date.now();
+    if (accounts().some(a => same(a, who))) store.set('sync', { ...store.get('sync', {}), [id]: st }); lastSync = Date.now();
     say(n ? `Added ${n} new ${n === 1 ? 'game' : 'games'}.` : older ? 'No older games found.' : 'You’re up to date.');
   } catch (e) { say(e.message, true); }
-  syncing = false; $('sb').disabled = $('so').disabled = false; $('so').hidden = !st.more; if (view === 'games') drawGames();
+  syncing = false; $('sb').disabled = $('so').disabled = false; if (player && idOf(player) === id) $('so').hidden = !st.more; if (view === 'games') drawGames();
+  if (again) { again = false; sync(); }
 }
 const same = (a, b) => a && b && a.site === b.site && a.u.toLowerCase() === b.u.toLowerCase();
-const accounts = () => { const a = store.get('accts', []), last = store.get('acct'); return last && !a.some(x => same(x, last)) ? [last, ...a] : a; };
-function remember(site, u) { const x = { site, u }; store.set('accts', [x, ...accounts().filter(a => !same(a, x))].slice(0, 8)); store.set('acct', x); drawAccounts(); }
+const accounts = () => store.get('accts', []);
+let asking = null;
 function drawAccounts() {
-  const list = accounts(), on = store.get('acct'); $('sr').hidden = !list.length;
-  $('sl').innerHTML = list.map((a, i) => `<span class="chip${same(a, on) ? ' on' : ''}"><button data-use="${i}">${esc(a.u)} · ${a.site === 'chess' ? 'Chess.com' : 'Lichess'}</button><button data-del="${i}" aria-label="Forget ${esc(a.u)}">✕</button></span>`).join('');
+  const list = accounts(); $('sr').hidden = !list.length;
+  $('sl').innerHTML = list.map((a, i) => `<span class="chip${same(a, player) ? ' on' : ''}"><button data-use="${i}" aria-pressed="${!!same(a, player)}">${esc(a.u)} · ${a.site === 'chess' ? 'Chess.com' : 'Lichess'}</button><button data-del="${i}" aria-label="Remove ${esc(a.u)} and their games">${same(a, asking) ? 'Remove?' : '✕'}</button></span>`).join('');
 }
 $('sl').onclick = e => {
-  const b = e.target.closest('button'); if (!b || syncing) return; const list = accounts(), a = list[b.dataset.use ?? b.dataset.del];
-  if (b.dataset.use) { $('ss').value = a.site; $('su').value = a.u; sync(); return; }
-  if (same(a, store.get('acct'))) { store.set('acct', null); $('su').value = ''; } store.set('accts', list.filter(x => x !== a)); drawAccounts();
+  const b = e.target.closest('button'); if (!b) return; const a = accounts()[b.dataset.use ?? b.dataset.del];
+  if (b.dataset.use) { asking = null; usePlayer(a); sync(); return; }
+  if (same(a, asking)) { asking = null; return forget(a); } asking = a; drawAccounts(); setTimeout(() => { if (asking === a) { asking = null; drawAccounts(); } }, 3000);
 };
 function autoStart() {
   drawAccounts(); $('c-ai').hidden = false; document.querySelector('.ctl').classList.add('ai');
-  $('auto').hidden = false; const a = store.get('acct'); if (a) { $('ss').value = a.site; $('su').value = a.u; }
+  $('auto').hidden = false; const a = player; if (a) usePlayer(a);
   $('sb').onclick = () => sync(); $('so').onclick = () => sync(true); $('su').onkeydown = e => { if (e.key === 'Enter') sync(); };
-  if (a) sync(); document.addEventListener('visibilitychange', () => { if (!document.hidden && store.get('acct') && Date.now() - lastSync > 12e4) sync(); });
+  if (a) sync(); document.addEventListener('visibilitychange', () => { if (!document.hidden && player && Date.now() - lastSync > 12e4) { usePlayer(player); sync(); } });
 }
 
 /* ---------- openings ---------- */
@@ -334,13 +356,22 @@ new ResizeObserver(() => cur && view === 'review' && graph()).observe($('gr'));
 async function loadSample() { sample = true; games = await fetch('samples.json').then(r => r.json()); open(games[0], 19); }
 const ready = (async () => { for (const r of await fetch('openings.json').then(r => r.json())) book.set(r[0], r); })();
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ view, id: cur?.id, ply }));
+// Earlier versions kept one mixed list; work out which account each game belongs to.
+function migrate() {
+  const list = accounts(); if (player && !list.some(a => same(a, player))) list.unshift(player); let changed = false;
+  for (const g of all) {
+    if (g.own?.length) continue; changed = true; const site = /lichess/.test(g.link) ? 'lichess' : 'chess';
+    let hit = list.filter(a => side(g, a.u) && a.site === site); if (!hit.length) hit = list.filter(a => side(g, a.u));
+    if (!hit.length) { const u = [g.u, store.get('me', '')].find(x => side(g, x)); if (u) { list.push({ site, u }); hit = [list.at(-1)]; } else hit = [player || list[0] || { site, u: g.w }]; }
+    if (!list.includes(hit[0])) list.push(hit[0]); g.own = hit.map(idOf); delete g.u;
+  }
+  store.set('accts', list); if (!player && list.length) { player = list[0]; store.set('acct', player); } if (changed) save();
+}
 async function start(d = {}) {
   await ready.catch(() => { $('sm').className = 'err'; $('sm').textContent = 'The opening list did not load. Refresh to try again.'; });
-  games = store.get('games', []);
-  // Games saved before each one recorded its importer.
-  const names = [...accounts().map(a => a.u), store.get('me', '')]; for (const g of games) g.u ||= names.find(u => side(g, u));
- 
-  if (games.length) { open(games.find(g => g.id === d?.id) || games[0], d?.ply); go(d?.view || 'games'); } else { await loadSample(); go(d?.view || (window.STANDALONE ? 'games' : 'review')); }
+  all = store.get('games', []); migrate();
+  if (player && all.length) { games = all.filter(g => g.own.includes(idOf(player))); if (games.length) open(games.find(g => g.id === d?.id) || games[0], d?.ply); go(cur ? d?.view || 'games' : 'games'); }
+  else { await loadSample(); go(d?.view || 'games'); }
 }
 const begin = async d => { await start(d); if (window.STANDALONE) autoStart(); };
 hot?.ready ? hot.ready(begin) : begin(hot?.data ?? {});
