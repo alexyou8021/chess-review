@@ -48,7 +48,7 @@ function drawGames() {
   const n = games.length, done = games.filter(g => g.a).length;
   $('gh').textContent = sample ? 'Three famous games to try' : n + (n === 1 ? ' game' : ' games');
   $('gs').textContent = sample ? 'These samples disappear when you add your own.' : full || `${done} reviewed`;
-  $('clr').hidden = sample; $('q').hidden = sample; 
+  $('q').hidden = sample; 
   const q = $('q').value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(' ').toLowerCase().includes(q));
   $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || `<p>${q ? 'No games match that search.' : 'No games yet for this player.'}</p>`;
   $('more').hidden = hit.length <= limit;
@@ -56,10 +56,6 @@ function drawGames() {
 $('gl').onclick = $('ol').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { open(games[b.dataset.i]); go('review'); scrollTo(0, 0); } };
 $('more').onclick = () => { limit += PAGE; drawGames(); };
 $('q').oninput = () => { limit = PAGE; drawGames(); };
-let sure = 0;
-$('clr').onclick = () => { if (!sure) { $('clr').textContent = 'Tap again to remove'; sure = setTimeout(() => { sure = 0; $('clr').textContent = 'Remove all'; }, 3000); return; }
-  clearTimeout(sure); sure = 0; $('clr').textContent = 'Remove all'; if (player) forget(player); };
-
 async function add(text, id) {
   await ready; const parts = split(text), have = new Map(all.map(g => [g.id, g])), fresh = []; let n = 0;
   for (let i = 0; i < parts.length; i++) {
