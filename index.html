@@ -112,7 +112,7 @@ main{padding-block:20px 48px}
 <div class="add" id="auto" hidden><h2>Import your games</h2><p>Enter your username once. New games load each time you open this page.</p>
 <div class="row"><select id="ss" aria-label="Chess site"><option value="chess">Chess.com</option><option value="lichess">Lichess</option></select><input id="su" placeholder="Your username" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your username"></div>
 <div class="row"><button class="go" id="sb">Get my games</button><button id="so" hidden>Load older games</button></div><div id="sr" hidden><p class="mute">Saved usernames</p><div id="sl"></div></div><p id="sm" role="status"></p></div>
-<h2 id="gh"></h2><p class="mute" id="gs"></p><div class="bar2"><input id="q" type="search" placeholder="Search player or opening" aria-label="Search games"><select id="me" aria-label="You are"></select><button id="clr">Remove all</button></div><div id="gl"></div><button id="more" style="width:100%">Show more</button></section>
+<h2 id="gh"></h2><p class="mute" id="gs"></p><div class="bar2"><input id="q" type="search" placeholder="Search player or opening" aria-label="Search games"><button id="clr">Remove all</button></div><div id="gl"></div><button id="more" style="width:100%">Show more</button></section>
 <section id="v-openings" hidden><button id="ok" hidden>← All openings</button><h2 id="oh"></h2><p class="mute" id="os"></p><div class="two" id="ot"></div><div id="ol"></div><button id="om" style="width:100%" hidden>Show more</button></section>
 <div id="chat" role="dialog" aria-label="Ask AI" hidden><div class="ch"><b id="ct"></b><button id="cp" aria-label="Previous move">◀&#xFE0E;</button><button id="cn" aria-label="Next move">▶&#xFE0E;</button><button id="ch" aria-label="Expand chat">Expand</button><button id="cg">Settings</button><button id="cx" aria-label="Close chat">✕</button></div>
 <div id="cs" hidden><p><b>Connect Google Gemini</b></p><p>The AI uses your own free Google key. Create one, copy it, then come back and paste it below. You only do this once in this browser.</p><a class="btn go" id="cl" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key from Google</a>
@@ -3557,12 +3557,12 @@ var Chess = class {
     });
   }
   setCastlingRights(color, rights) {
-    for (const side of [KING, QUEEN]) {
-      if (rights[side] !== void 0) {
-        if (rights[side]) {
-          this._castling[color] |= SIDES[side];
+    for (const side2 of [KING, QUEEN]) {
+      if (rights[side2] !== void 0) {
+        if (rights[side2]) {
+          this._castling[color] |= SIDES[side2];
         } else {
-          this._castling[color] &= ~SIDES[side];
+          this._castling[color] &= ~SIDES[side2];
         }
       }
     }
@@ -3721,7 +3721,7 @@ function rate(hist2, a, book2) {
   const out = [];
   let inBook = true;
   hist2.forEach((m, i) => {
-    const [s0, best, second] = a[i], s1 = a[i + 1][0], side = m.color === "w" ? 1 : -1, W = (s) => side > 0 ? win(s) : 100 - win(s);
+    const [s0, best, second] = a[i], s1 = a[i + 1][0], side2 = m.color === "w" ? 1 : -1, W = (s) => side2 > 0 ? win(s) : 100 - win(s);
     const uci = m.from + m.to + (m.promotion || ""), hit = uci === best;
     const before = W(s0), after = W(s1), loss = hit ? 0 : Math.max(0, before - after), was = out[i - 1];
     inBook &&= book2.has(key(m.after));
@@ -3972,7 +3972,6 @@ var store = { get(k, d) {
 var book = /* @__PURE__ */ new Map();
 var games = [];
 var sample = false;
-var me = store.get("me", "");
 var view;
 var cur = null;
 var limit = PAGE;
@@ -3988,10 +3987,8 @@ var stop = false;
 var save = () => {
   if (!sample && !store.set("games", games)) $("gs").textContent = full = "This browser is out of storage, so new games and reviews will be lost when you close the page.";
 };
-var mine = (g) => {
-  const m = me.toLowerCase();
-  return !m ? null : g.w.toLowerCase() === m ? "w" : g.b.toLowerCase() === m ? "b" : null;
-};
+var side = (g, u) => !u ? null : g.w.toLowerCase() === u.toLowerCase() ? "w" : g.b.toLowerCase() === u.toLowerCase() ? "b" : null;
+var mine = (g) => side(g, g.u);
 var outcome = (g) => {
   const s = mine(g);
   return !s || g.res === "*" ? null : g.res.startsWith("1/2") ? "d" : g.res === "1-0" === (s === "w") ? "w" : "x";
@@ -4046,16 +4043,7 @@ function drawGames() {
   $("gh").textContent = sample ? "Three famous games to try" : n + (n === 1 ? " game" : " games");
   $("gs").textContent = sample ? "These samples disappear when you add your own." : full || `${done} reviewed`;
   $("clr").hidden = sample;
-  $("me").hidden = sample;
   $("q").hidden = sample;
-  const c = {};
-  games.forEach((g) => {
-    c[g.w] = (c[g.w] || 0) + 1;
-    c[g.b] = (c[g.b] || 0) + 1;
-  });
-  const names = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 30);
-  if (me && !names.some((x) => x.toLowerCase() === me.toLowerCase())) names.unshift(me);
-  $("me").innerHTML = '<option value="">You are…</option>' + names.map((x) => `<option value="${esc(x)}"${x.toLowerCase() === me.toLowerCase() ? " selected" : ""}>You are ${esc(x)}</option>`).join("");
   const q = $("q").value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(" ").toLowerCase().includes(q));
   $("gl").innerHTML = hit.slice(0, limit).map(row).join("") || "<p>No games match that search.</p>";
   $("more").hidden = hit.length <= limit;
@@ -4075,15 +4063,6 @@ $("more").onclick = () => {
 $("q").oninput = () => {
   limit = PAGE;
   drawGames();
-};
-$("me").onchange = (e) => {
-  me = e.target.value;
-  store.set("me", me);
-  drawGames();
-  if (cur) {
-    flip = mine(cur) === "b";
-    draw();
-  }
 };
 var sure = 0;
 $("clr").onclick = () => {
@@ -4106,9 +4085,9 @@ $("clr").onclick = () => {
   drawAccounts();
   loadSample().then(() => go("games"));
 };
-async function add(text) {
+async function add(text, u) {
   await ready;
-  const parts = split(text), have = new Set(sample ? [] : games.map((g) => g.id)), fresh = [];
+  const parts = split(text), have = new Map(sample ? [] : games.map((g) => [g.id, g])), fresh = [];
   for (let i = 0; i < parts.length; i++) {
     if (i % 15 === 14) await new Promise((r) => setTimeout(r));
     let g = null;
@@ -4116,10 +4095,15 @@ async function add(text) {
       g = read(parts[i], book);
     } catch {
     }
-    if (g && !have.has(g.id)) {
-      have.add(g.id);
-      fresh.push(g);
+    if (!g) continue;
+    const old = have.get(g.id);
+    if (old) {
+      old.u ||= u;
+      continue;
     }
+    g.u = u;
+    have.set(g.id, g);
+    fresh.push(g);
   }
   if (!fresh.length) return 0;
   if (sample) {
@@ -4161,8 +4145,6 @@ async function sync(older) {
   syncing = true;
   $("sb").disabled = $("so").disabled = true;
   let n = 0;
-  const was = me;
-  if (me.toLowerCase() !== u.toLowerCase()) me = u;
   try {
     say("Checking for new games…");
     if (site === "chess") {
@@ -4171,7 +4153,7 @@ async function sync(older) {
       for (const m of want.reverse()) {
         say(`Loading ${m.replace("/", "-")}…`);
         const g = (await (await get(base + m)).json()).games.filter((x) => x.pgn && x.rules === "chess");
-        n += await add(g.map((x) => x.pgn).join("\n\n"));
+        n += await add(g.map((x) => x.pgn).join("\n\n"), u);
       }
       if (want.length) {
         st.from = [st.from, ...want].filter(Boolean).sort()[0];
@@ -4186,7 +4168,7 @@ async function sync(older) {
         q.set("max", 1e3);
       }
       const t = await (await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { Accept: "application/x-chess-pgn" })).text();
-      n = await add(t);
+      n = await add(t, u);
       const d = split(t).map((g) => Date.parse(`${(g.h.UTCDate || "").replace(/\./g, "-")}T${g.h.UTCTime || "00:00:00"}Z`)).filter(Boolean);
       if (d.length) st.first = Math.min(st.first || Infinity, ...d);
       if (!older) st.last = t0 - 6 * 36e5;
@@ -4194,12 +4176,10 @@ async function sync(older) {
     }
     all[id] = st;
     store.set("sync", all);
-    store.set("me", me);
     remember(site, u);
     lastSync = Date.now();
     say(n ? `Added ${n} new ${n === 1 ? "game" : "games"}.` : older ? "No older games found." : "You’re up to date.");
   } catch (e) {
-    me = was;
     say(e.message, true);
   }
   syncing = false;
@@ -4264,10 +4244,10 @@ var picked = null;
 var shown = PAGE;
 function drawOpenings() {
   const known = !sample && games.some(mine), sets = [["w", known ? "When you play White" : "Played by White", (g) => g.ow], ["b", known ? "When you play Black" : "Played by Black", (g) => g.ob]];
-  const group = ([side, , name]) => {
+  const group = ([side2, , name]) => {
     const m = {};
     games.forEach((g, i) => {
-      if (known && mine(g) !== side) return;
+      if (known && mine(g) !== side2) return;
       const r = m[family(name(g) || "No named opening")] ??= { list: [], w: 0, d: 0, x: 0 };
       r.list.push([g, i]);
       const o = outcome(g);
@@ -4289,7 +4269,7 @@ function drawOpenings() {
     return;
   }
   $("oh").textContent = known ? "Your openings" : "Openings in these games";
-  $("os").textContent = known ? "Tap an opening to see its games. Green is won, grey is drawn, red is lost." : sample ? "From the sample games. Add yours to see your own." : "Choose who you are on the Games tab to see your results by opening.";
+  $("os").textContent = known ? "Tap an opening to see its games. Green is won, grey is drawn, red is lost." : sample ? "From the sample games. Add yours to see your own." : "";
   $("ot").innerHTML = sets.map((s) => `<div><h3>${s[1]}</h3>${Object.entries(group(s)).sort((a, b) => b[1].list.length - a[1].list.length).map(([k, r]) => {
     const c = r.w + r.d + r.x;
     return `<button class="ob" data-side="${s[0]}" data-name="${esc(k)}"><p><b>${esc(k)}</b><span>${count(r.list.length)}</span></p>${known && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${record(r)}</span>` : ""}</button>`;
@@ -4376,7 +4356,7 @@ function coach() {
   if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? "Step through the game, or tap Key move to jump to the turning points." : "Tap Review game to rate every move. You can also tap pieces to try your own moves."}</p></div>`;
   const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === "w" ? ". " : "… "), o = book.get(key(m.after));
   if (!rated) return `<div><b>${num}${esc(m.san)}</b><p>${o?.[2] ? esc(o[2]) : "Not reviewed yet."}</p></div>`;
-  const { k } = rated.moves[ply - 1], [s0, best, , pv] = cur.a[ply - 1], s1 = cur.a[ply][0], side = m.color === "w" ? 1 : -1, bm = best && uciSan(m.before, best);
+  const { k } = rated.moves[ply - 1], [s0, best, , pv] = cur.a[ply - 1], s1 = cur.a[ply][0], side2 = m.color === "w" ? 1 : -1, bm = best && uciSan(m.before, best);
   let t;
   if (k === "book") t = o?.[2] ? esc(o[2]) + "." : "A known opening move.";
   else if (/#/.test(m.san)) t = "Checkmate.";
@@ -4386,8 +4366,8 @@ function coach() {
   else {
     const bad = !["excellent", "good"].includes(k), rep = cur.a[ply][1] && uciSan(m.after, cur.a[ply][1]);
     t = "";
-    if (isMate(s0) && s0 * side > 0 && !(isMate(s1) && s1 * side > 0)) t = `This misses mate in ${1e5 - Math.abs(s0)}. `;
-    else if (isMate(s1) && s1 * side < 0 && !(isMate(s0) && s0 * side < 0)) t = `This allows mate in ${1e5 - Math.abs(s1)}, starting with ${esc(rep?.san)}. `;
+    if (isMate(s0) && s0 * side2 > 0 && !(isMate(s1) && s1 * side2 > 0)) t = `This misses mate in ${1e5 - Math.abs(s0)}. `;
+    else if (isMate(s1) && s1 * side2 < 0 && !(isMate(s0) && s0 * side2 < 0)) t = `This allows mate in ${1e5 - Math.abs(s1)}, starting with ${esc(rep?.san)}. `;
     else if (k === "miss") t = "The last move gave you a chance, and this lets it go. ";
     else if (bad && rep) t = `The strongest reply is ${esc(rep.san)}. `;
     if (bm) t += bad ? `Better was ${esc(pvSans(m.before, pv.split(" ")).slice(0, 5).join(" "))}.` : `${esc(bm.san)} was slightly better.`;
@@ -4737,10 +4717,10 @@ function placeChat() {
     c.style.top = c.style.bottom = "";
     return;
   }
-  const typing = v && v.height < innerHeight * 0.8, b = document.querySelector(".bx").getBoundingClientRect().bottom + 4, side = innerWidth > innerHeight;
-  c.style.top = (typing ? v.offsetTop : side || big ? 0 : Math.min(b, innerHeight - 260)) + "px";
+  const typing = v && v.height < innerHeight * 0.8, b = document.querySelector(".bx").getBoundingClientRect().bottom + 4, side2 = innerWidth > innerHeight;
+  c.style.top = (typing ? v.offsetTop : side2 || big ? 0 : Math.min(b, innerHeight - 260)) + "px";
   c.style.bottom = (typing ? Math.max(0, innerHeight - v.offsetTop - v.height) : 0) + "px";
-  c.style.left = side && !typing && !big ? "46%" : "";
+  c.style.left = side2 && !typing && !big ? "46%" : "";
   showLatest();
 }
 var showLatest = () => {
@@ -4852,6 +4832,8 @@ async function start(d = {}) {
     $("sm").textContent = "The opening list did not load. Refresh to try again.";
   });
   games = store.get("games", []);
+  const names = [...accounts().map((a) => a.u), store.get("me", "")];
+  for (const g of games) g.u ||= names.find((u) => side(g, u));
   if (games.length) {
     open(games.find((g) => g.id === d?.id) || games[0], d?.ply);
     go(d?.view || "games");

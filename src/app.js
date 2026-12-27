@@ -8,11 +8,13 @@ const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[
 const badge = k => `<span class="bdg" style="background:var(--${k})">${KINDS[k][1]}</span>`;
 const PAGE = 10; let full = '';
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('cgr-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('cgr-' + k, JSON.stringify(v)); return true; } catch { return false; } } };
-let book = new Map(), games = [], sample = false, me = store.get('me', ''), view, cur = null, limit = PAGE;
+let book = new Map(), games = [], sample = false, view, cur = null, limit = PAGE;
 let hist = [], fens = [], ply = 0, flip = false, rated = null, line = null, sel = null, busy = null, stop = false;
 
 const save = () => { if (!sample && !store.set('games', games)) $('gs').textContent = full = 'This browser is out of storage, so new games and reviews will be lost when you close the page.'; };
-const mine = g => { const m = me.toLowerCase(); return !m ? null : g.w.toLowerCase() === m ? 'w' : g.b.toLowerCase() === m ? 'b' : null; };
+// You are the player whose username imported the game (g.u).
+const side = (g, u) => !u ? null : g.w.toLowerCase() === u.toLowerCase() ? 'w' : g.b.toLowerCase() === u.toLowerCase() ? 'b' : null;
+const mine = g => side(g, g.u);
 const outcome = g => { const s = mine(g); return !s || g.res === '*' ? null : g.res.startsWith('1/2') ? 'd' : (g.res === '1-0') === (s === 'w') ? 'w' : 'x'; };
 const family = n => n.split(':')[0];
 
@@ -43,10 +45,7 @@ function drawGames() {
   const n = games.length, done = games.filter(g => g.a).length;
   $('gh').textContent = sample ? 'Three famous games to try' : n + (n === 1 ? ' game' : ' games');
   $('gs').textContent = sample ? 'These samples disappear when you add your own.' : full || `${done} reviewed`;
-  $('clr').hidden = sample; $('me').hidden = sample; $('q').hidden = sample; 
-  const c = {}; games.forEach(g => { c[g.w] = (c[g.w] || 0) + 1; c[g.b] = (c[g.b] || 0) + 1; });
-  const names = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 30); if (me && !names.some(x => x.toLowerCase() === me.toLowerCase())) names.unshift(me);
-  $('me').innerHTML = '<option value="">You are…</option>' + names.map(x => `<option value="${esc(x)}"${x.toLowerCase() === me.toLowerCase() ? ' selected' : ''}>You are ${esc(x)}</option>`).join('');
+  $('clr').hidden = sample; $('q').hidden = sample; 
   const q = $('q').value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(' ').toLowerCase().includes(q));
   $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || '<p>No games match that search.</p>';
   $('more').hidden = hit.length <= limit;
@@ -54,17 +53,16 @@ function drawGames() {
 $('gl').onclick = $('ol').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { open(games[b.dataset.i]); go('review'); scrollTo(0, 0); } };
 $('more').onclick = () => { limit += PAGE; drawGames(); };
 $('q').oninput = () => { limit = PAGE; drawGames(); };
-$('me').onchange = e => { me = e.target.value; store.set('me', me); drawGames(); if (cur) { flip = mine(cur) === 'b'; draw(); } };
 let sure = 0;
 $('clr').onclick = () => { if (!sure) { $('clr').textContent = 'Tap again to remove'; sure = setTimeout(() => { sure = 0; $('clr').textContent = 'Remove all'; }, 3000); return; }
   clearTimeout(sure); sure = 0; $('clr').textContent = 'Remove all'; halt(); games = []; save(); store.set('sync', {}); store.set('acct', null); drawAccounts(); loadSample().then(() => go('games')); };
 
-async function add(text) {
-  await ready; const parts = split(text), have = new Set(sample ? [] : games.map(g => g.id)), fresh = [];
+async function add(text, u) {
+  await ready; const parts = split(text), have = new Map(sample ? [] : games.map(g => [g.id, g])), fresh = [];
   for (let i = 0; i < parts.length; i++) {
     if (i % 15 === 14) await new Promise(r => setTimeout(r));
     let g = null; try { g = read(parts[i], book); } catch { }
-    if (g && !have.has(g.id)) { have.add(g.id); fresh.push(g); }
+    if (!g) continue; const old = have.get(g.id); if (old) { old.u ||= u; continue; } g.u = u; have.set(g.id, g); fresh.push(g);
   }
   if (!fresh.length) return 0;
   if (sample) { halt(); games = []; sample = false; }
@@ -85,8 +83,7 @@ async function get(url, headers) {
 async function sync(older) {
   const u = $('su').value.trim(), site = $('ss').value; if (!u || syncing) return;
   const id = site + ':' + u.toLowerCase(), all = store.get('sync', {}), st = all[id] || {}, say = (t, bad) => { $('sm').textContent = t; $('sm').className = bad ? 'err' : ''; };
-  syncing = true; $('sb').disabled = $('so').disabled = true; let n = 0; const was = me;
-  if (me.toLowerCase() !== u.toLowerCase()) me = u;
+  syncing = true; $('sb').disabled = $('so').disabled = true; let n = 0;
   try {
     say('Checking for new games…');
     if (site === 'chess') {
@@ -94,19 +91,19 @@ async function sync(older) {
       const want = older ? months.filter(m => m < st.from).slice(-3) : st.to ? months.filter(m => m >= st.to) : months.slice(-3);
       for (const m of want.reverse()) {
         say(`Loading ${m.replace('/', '-')}…`); const g = (await (await get(base + m)).json()).games.filter(x => x.pgn && x.rules === 'chess');
-        n += await add(g.map(x => x.pgn).join('\n\n'));
+        n += await add(g.map(x => x.pgn).join('\n\n'), u);
       }
       if (want.length) { st.from = [st.from, ...want].filter(Boolean).sort()[0]; st.to = [st.to, ...want].filter(Boolean).sort().at(-1); }
       st.more = months.some(m => m < st.from);
     } else {
       const q = new URLSearchParams({ max: 200 }), t0 = Date.now(); if (older && st.first) q.set('until', st.first - 1); else if (st.last) { q.set('since', st.last); q.set('max', 1000); }
-      const t = await (await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { Accept: 'application/x-chess-pgn' })).text(); n = await add(t);
+      const t = await (await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { Accept: 'application/x-chess-pgn' })).text(); n = await add(t, u);
       const d = split(t).map(g => Date.parse(`${(g.h.UTCDate || '').replace(/\./g, '-')}T${g.h.UTCTime || '00:00:00'}Z`)).filter(Boolean);
       if (d.length) st.first = Math.min(st.first || Infinity, ...d); if (!older) st.last = t0 - 6 * 36e5; if (older || !('more' in st)) st.more = d.length >= 200;
     }
-    all[id] = st; store.set('sync', all); store.set('me', me); remember(site, u); lastSync = Date.now();
+    all[id] = st; store.set('sync', all); remember(site, u); lastSync = Date.now();
     say(n ? `Added ${n} new ${n === 1 ? 'game' : 'games'}.` : older ? 'No older games found.' : 'You’re up to date.');
-  } catch (e) { me = was; say(e.message, true); }
+  } catch (e) { say(e.message, true); }
   syncing = false; $('sb').disabled = $('so').disabled = false; $('so').hidden = !st.more; if (view === 'games') drawGames();
 }
 const same = (a, b) => a && b && a.site === b.site && a.u.toLowerCase() === b.u.toLowerCase();
@@ -141,7 +138,7 @@ function drawOpenings() {
     $('ol').innerHTML = one.list.slice(0, shown).map(row).join(''); return;
   }
   $('oh').textContent = known ? 'Your openings' : 'Openings in these games';
-  $('os').textContent = known ? 'Tap an opening to see its games. Green is won, grey is drawn, red is lost.' : sample ? 'From the sample games. Add yours to see your own.' : 'Choose who you are on the Games tab to see your results by opening.';
+  $('os').textContent = known ? 'Tap an opening to see its games. Green is won, grey is drawn, red is lost.' : sample ? 'From the sample games. Add yours to see your own.' : '';
   $('ot').innerHTML = sets.map(s => `<div><h3>${s[1]}</h3>${Object.entries(group(s)).sort((a, b) => b[1].list.length - a[1].list.length).map(([k, r]) => { const c = r.w + r.d + r.x;
     return `<button class="ob" data-side="${s[0]}" data-name="${esc(k)}"><p><b>${esc(k)}</b><span>${count(r.list.length)}</span></p>${known && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${record(r)}</span>` : ''}</button>`; }).join('') || '<p class="mute">None yet.</p>'}</div>`).join('');
 }
@@ -340,6 +337,9 @@ const hot = window.claude?.hot; hot?.snapshot?.(() => ({ view, id: cur?.id, ply 
 async function start(d = {}) {
   await ready.catch(() => { $('sm').className = 'err'; $('sm').textContent = 'The opening list did not load. Refresh to try again.'; });
   games = store.get('games', []);
+  // Games saved before each one recorded its importer.
+  const names = [...accounts().map(a => a.u), store.get('me', '')]; for (const g of games) g.u ||= names.find(u => side(g, u));
+ 
   if (games.length) { open(games.find(g => g.id === d?.id) || games[0], d?.ply); go(d?.view || 'games'); } else { await loadSample(); go(d?.view || (window.STANDALONE ? 'games' : 'review')); }
 }
 const begin = async d => { await start(d); if (window.STANDALONE) autoStart(); };
