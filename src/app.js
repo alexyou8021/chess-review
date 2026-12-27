@@ -481,9 +481,9 @@ $('run').onclick = async () => {
 };
 
 /* ---------- recap ---------- */
-let days = store.get('days', 7), whyOpen = null, troubleOpen = -1, recapRun = 0, drills = [], troubles = [];
+let days = store.get('days', 7) === 1 ? 1 : 7, whyOpen = null, troubleOpen = -1, recapRun = 0, drills = [], troubles = [];
 const endMs = g => Date.parse(when(g).trim().replace(/^(\d+)\.(\d+)\.(\d+) ?/, '$1-$2-$3T').replace(/T$/, 'T00:00:00') + 'Z');
-const span = () => ({ 1: 'day', 7: 'week', 30: 'month' })[days], plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const span = () => (days === 1 ? 'day' : 'week'), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const recapGames = () => sample ? [] : games.filter(g => mine(g) && g.res !== '*' && Date.now() - endMs(g) <= days * 864e5);
 const kindOf = tc => { if (/^1\//.test(tc || '')) return 'daily'; const [b, i] = (tc || '').split('+').map(Number); if (!b) return ''; const t = b + 40 * (i || 0); return t < 180 ? 'bullet' : t < 600 ? 'blitz' : 'rapid'; };
 const opponentOf = g => mine(g) === 'w' ? g.b : g.w;
@@ -510,7 +510,7 @@ function troubleLines() {
   const groups = {}; for (const g of games) { const me = mine(g); if (!me || g.fen || g.res === '*') continue; const s = g.s.split(' '); for (let n = 4; n <= 12 && n <= s.length; n += 2) { const x = groups[me + '|' + s.slice(0, n).join(' ')] ??= { me, moves: s.slice(0, n), games: [], n: 0, w: 0, d: 0, x: 0 }; x.n++; x[result(g, me)]++; x.games.push(g); } }
   const pts = x => (x.w + x.d / 2) / x.n, cost = x => (.5 - pts(x)) * x.n, out = [];
   const bad = Object.values(groups).filter(x => x.n >= 5 && pts(x) <= .42).sort((a, b) => cost(b) - cost(a) || b.moves.length - a.moves.length);
-  for (const x of bad) { const k = x.moves.join(' ') + ' '; if (!out.some(y => y.me === x.me && (k.startsWith(y.moves.join(' ') + ' ') || (y.moves.join(' ') + ' ').startsWith(k)))) out.push(x); if (out.length === 3) break; }
+  for (const x of bad) { const k = x.moves.join(' ') + ' '; if (!out.some(y => y.me === x.me && (k.startsWith(y.moves.join(' ') + ' ') || (y.moves.join(' ') + ' ').startsWith(k)))) out.push(x); if (out.length === 2) break; }
   return out.map(x => {
     const c = new Chess(); let o = null, m; for (const s of x.moves) { m = c.move(s); const b = book.get(key(m.after)); if (b?.[1]) o = finer(o, b); }
     const slips = {}; let seen = 0; for (const g of x.games) { if (!g.sum) continue; seen++; const p = g.sum.errs.map(e => e[0]).find(p => (p % 2 === 1 ? 'w' : 'b') === x.me && p > x.moves.length - 2 && p <= 30); if (p) (slips[numbered(p, g.s.split(' ')[p - 1])] ??= []).push([g, p]); }
@@ -522,29 +522,26 @@ async function drawRecap() {
   const run = ++recapRun; document.querySelectorAll('.per button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.days === days)); drawJob();
   const list = recapGames(), done = list.filter(g => g.a), cards = [];
   for (const g of done) if (g.sum?.v !== SUM) { const h = history(g); g.sum = summarize(g, h, rate(h, g.a, book).moves); await pause(0); if (run !== recapRun) return; }
-  if (!list.length) cards.push(`<div class="k hero wide"><h2>Blunder Wrapped</h2><p style="margin-top:10px">${sample ? 'Add your username on the Games tab to get your recap.' : `No finished games in the last ${span()}. Try a longer period.`}</p></div>`);
+  if (!list.length) cards.push(`<div class="k hero wide"><h2>Games recapped</h2><p style="margin-top:10px">${sample ? 'Add your username on the Games tab to get your recap.' : `No finished games in the last ${span()}.${days === 1 ? ' Try Week.' : ''}`}</p></div>`);
   else {
     const c = { w: 0, d: 0, x: 0, n: list.length }; list.forEach(g => c[result(g, mine(g))]++); const t = done.length ? totals(done.map(g => [g, mine(g)])) : null;
     const rating = {}; [...list].reverse().forEach(g => { const k = kindOf(g.tc), e = +(mine(g) === 'w' ? g.we : g.be); if (k && e) (rating[k] ??= []).push(e); });
     const moved = Object.entries(rating).filter(x => x[1].length > 1).map(([k, v]) => { const d = v.at(-1) - v[0]; return `${k} ${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}`; }), bl = t?.me.n.blunder || 0;
-    cards.push(`<div class="k hero wide"><h2>Your ${span()} in blunders</h2>${t ? `<p class="big">${bl}</p><p>${bl === 1 ? 'blunder' : 'blunders'} in ${plural(done.length, 'reviewed game')}. Your opponents made ${t.opp.n.blunder || 0}.</p>` : ''}${split3(c)}<p>${plural(c.n, 'game')}: ${record(c)}.${moved.length ? ` Rating: ${moved.join(', ')}.` : ''}</p></div>`);
+    cards.push(`<div class="k hero wide"><h2>Games recapped</h2><p class="big">${c.n}</p>${split3(c)}<p>${record(c)}.${moved.length ? ` Rating: ${moved.join(', ')}.` : ''}</p>${t ? `<p>${plural(bl, 'blunder')}${done.length < c.n ? ` in ${plural(done.length, 'reviewed game')}` : ''}. Your opponents made ${t.opp.n.blunder || 0}.</p>` : ''}</div>`);
     if (t) {
+      drills = t.errors.filter(x => x.g.a[x.ply - 1][1]).slice(0, 10);
       const worst = t.errors.find(x => x.from >= 30) || t.errors[0];
-      if (worst) { const m = moveAt(worst.g, worst.ply); cards.push(`<div class="k red wide"><h3>Blunder of the ${span()}</h3><div class="duo">${mini(m.before, worst.side === 'b', [[m.from + m.to, '#e08a00']])}<div><p><b>${esc(numbered(worst.ply, m.san))}</b> vs ${esc(opponentOf(worst.g))}</p><p>Your winning chances fell from ${worst.from}% to ${worst.to}%.</p><button class="go" data-try="${all.indexOf(worst.g)}:${worst.ply}" style="margin-top:12px">Retry it</button></div></div></div>`); }
+      if (worst) { const m = moveAt(worst.g, worst.ply); cards.push(`<div class="k red wide"><h3>Blunder of the ${span()}</h3><div class="duo">${mini(m.before, worst.side === 'b', [[m.from + m.to, '#e08a00']])}<div><p><b>${esc(numbered(worst.ply, m.san))}</b> vs ${esc(opponentOf(worst.g))}</p><p>Your winning chances fell from ${worst.from}% to ${worst.to}%.</p><button class="go" data-try="${all.indexOf(worst.g)}:${worst.ply}" style="margin-top:12px">Retry it</button></div></div>${drills.length > 1 ? `<button class="go" id="dr" style="width:100%;margin-top:14px">Practice your ${drills.length} biggest mistakes</button>` : ''}</div>`); }
       const block = (side, title, color) => { const rows = Object.entries(t.whys).filter(([w]) => REASONS[w][1] === side).sort((a, b) => b[1].length - a[1].length), sum = rows.reduce((q, x) => q + x[1].length, 0);
-        return sum ? `<div class="k"><h3>${title}</h3>${rows.map(([w, gs]) => `<button class="wy" data-why="${w}" aria-expanded="${whyOpen === w}"><span class="r"><b>${REASONS[w][0]} ›</b><span>${gs.length}</span></span><span class="stk"><i style="width:${gs.length / sum * 100}%;background:${color}"></i></span></button>${whyOpen === w ? gs.map(gameLine).join('') : ''}`).join('')}</div>` : ''; };
-      cards.push(block('x', 'Why you lost', BAD), block('w', 'Why you won', GOOD), block('d', 'Your draws', EVEN));
-      const tip = advice(t, c); if (tip) cards.push(`<div class="k hero wide"><h3>Work on this next</h3><p>${tip}</p></div>`);
-      const bar = (label, v, o) => v == null ? '' : `<div class="vs"><b style="text-align:left">${label}</b><span class="stk"><i style="width:${v}%;background:var(--act)"></i></span><b>${v}</b><span class="mute">Opponents</span><span class="stk"><i style="width:${o ?? 0}%;background:${EVEN}"></i></span><span class="mute" style="text-align:right">${o ?? '–'}</span></div>`;
-      cards.push(`<div class="k"><h3>Early, mid and late game</h3>${['Early', 'Mid', 'Late'].map((x, i) => bar(x, t.me.ph[i], t.opp.ph[i])).join('')}<p class="mute" style="margin-top:12px">Average move accuracy out of 100. Early is roughly the first 12 moves. Late starts when most pieces are gone.</p></div>`);
-      const cmp = (v, o) => v == null || o == null ? 'Not enough moves yet' : v > o + 2 ? `Better than opponents (${o})` : v < o - 2 ? `Below opponents (${o})` : `Level with opponents (${o})`;
-      cards.push(`<div class="k"><h3>Tactics and strategy</h3><div class="two2"><div><b>Tactics</b><p class="n">${t.me.tactics ?? '–'}</p><p class="mute">${cmp(t.me.tactics, t.opp.tactics)}</p></div><div><b>Strategy</b><p class="n">${t.me.strategy ?? '–'}</p><p class="mute">${cmp(t.me.strategy, t.opp.strategy)}</p></div></div><p class="mute" style="margin-top:12px">Both are out of 100. Tactics: how often you got it right when one move mattered most (${t.me.tests[0]} of ${t.me.tests[1]}). Strategy: the accuracy of your quiet moves.</p></div>`);
-      if (t.clocked >= 3 && t.rushed) cards.push(`<div class="k"><h3>Time trouble</h3><p><b>${t.rushed} of ${t.clocked}</b> of your bigger mistakes came with 10% or less of your clock left.</p></div>`);
-      drills = t.errors.filter(x => x.g.a[x.ply - 1][1]).slice(0, 10); if (drills.length > 1) cards.push(`<div class="k"><h3>Practice your mistakes</h3><p>Go back to your ${drills.length} biggest mistakes and find the better move.</p><button class="go" id="dr" style="width:100%;margin-top:12px">Start practice</button></div>`);
+        return sum ? `<h3>${title}</h3>${rows.slice(0, 2).map(([w, gs]) => `<button class="wy" data-why="${w}" aria-expanded="${whyOpen === w}"><span class="r"><b>${REASONS[w][0]} ›</b><span>${gs.length} of ${sum}</span></span><span class="stk"><i style="width:${gs.length / sum * 100}%;background:${color}"></i></span></button>${whyOpen === w ? gs.map(gameLine).join('') : ''}`).join('')}` : ''; };
+      const why = block('x', 'Why you lost', BAD) + block('w', 'Why you won', GOOD), tip = advice(t, c);
+      if (why || tip) cards.push(`<div class="k why">${why}${tip ? `<h3>Work on this next</h3><p>${tip}</p>` : ''}</div>`);
+      const bar = (label, v, o) => v == null ? '' : `<div class="vs"><b>${label}</b><span class="stk"><i style="width:${v}%;background:var(--act)"></i></span><b>${v}</b><span class="mute">${o ?? '–'}</span></div>`;
+      cards.push(`<div class="k"><h3>How you played</h3><div class="vs mute"><span></span><span></span><span>You</span><span>Them</span></div>${['Early', 'Mid', 'Late'].map((x, i) => bar(x + ' game', t.me.ph[i], t.opp.ph[i])).join('')}${bar('Tactics', t.me.tactics, t.opp.tactics)}${bar('Strategy', t.me.strategy, t.opp.strategy)}<p class="mute" style="margin-top:10px">Out of 100. Tactics: how often you got the key moves right. Strategy: accuracy of your quiet moves.</p></div>`);
     }
-    const op = side => { const m = {}; list.filter(g => mine(g) === side).forEach(g => { const x = m[family((side === 'w' ? g.ow : g.ob) || 'No named opening')] ??= { n: 0, w: 0, d: 0, x: 0 }; x.n++; x[result(g, side)]++; });
-      return Object.entries(m).sort((a, b) => b[1].n - a[1].n).slice(0, 5).map(([k, x]) => `<button class="wy" data-op="${side}" data-name="${esc(k)}"><span class="r"><b>${esc(k)} ›</b><span>${x.n}</span></span>${split3(x)}<span class="mute">${record(x)}</span></button>`).join(''); };
-    for (const [side, title] of [['w', 'Openings as White'], ['b', 'Openings as Black']]) { const h = op(side); if (h) cards.push(`<div class="k"><h3>${title}</h3>${h}</div>`); }
+    const op = side => { const m = {}; list.filter(g => mine(g) === side && (side === 'w' ? g.ow : g.ob)).forEach(g => { const x = m[family(side === 'w' ? g.ow : g.ob)] ??= { n: 0, w: 0, d: 0, x: 0 }; x.n++; x[result(g, side)]++; });
+      return Object.entries(m).sort((a, b) => b[1].n - a[1].n).slice(0, 2).map(([k, x]) => `<button class="wy" data-op="${side}" data-name="${esc(k)}"><span class="r"><b>${esc(k)} ›</b><span>${x.n}</span></span>${split3(x)}<span class="mute">${record(x)}</span></button>`).join(''); };
+    const ops = [['w', 'Openings as White'], ['b', 'Openings as Black']].map(([side, title]) => { const h = op(side); return h && `<h3>${title}</h3>${h}`; }).join(''); if (ops) cards.push(`<div class="k why">${ops}</div>`);
   }
   troubles = sample ? [] : troubleLines(); const mineAll = sample ? 0 : games.filter(g => mine(g)).length;
   if (troubles.length) cards.push(`<div class="k wide"><h3>Trouble lines</h3><p class="mute">Lines you reach often but score badly from, over all ${mineAll} loaded games.</p>${troubles.map((x, i) => `<button class="wy" data-line="${i}" aria-expanded="${troubleOpen === i}"><span class="r"><b>${esc(x.name)} ›</b><span>${Math.round((x.w + x.d / 2) / x.n * 100)}%</span></span>${split3(x)}<span class="mute">As ${x.me === 'w' ? 'White' : 'Black'}: ${record(x)}</span></button>${troubleOpen === i ? troubleDetail(x) : ''}`).join('')}</div>`);
