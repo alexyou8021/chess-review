@@ -15,8 +15,15 @@ const outcome = g => { const s = mine(g); return !s || g.res === '*' ? null : g.
 const family = n => n.split(':')[0];
 
 /* ---------- views ---------- */
+const closeSheets = () => document.querySelectorAll('.sheet.open').forEach(s => s.classList.remove('open'));
+const openSheet = id => { closeSheets(); $(id).classList.add('open'); $(id).scrollTop = 0; $(id).querySelector('.on')?.scrollIntoView({ block: 'center' }); graph(); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
+// On phones the Review screen stays put: no pinch zoom, no page scroll. Sheets still scroll.
+const fixed = matchMedia('(max-width:859.98px),(max-height:500.98px)'), locked = () => view === 'review' && fixed.matches;
+for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => { if (locked()) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (locked() && e.cancelable && (e.touches.length > 1 || !e.target.closest?.('.sheet,.say'))) e.preventDefault(); }, { passive: false });
 function go(v) {
-  view = v; for (const x of ['games', 'review', 'openings']) { $('v-' + x).hidden = x !== v; $('t-' + x).setAttribute('aria-selected', x === v); }
+  closeSheets(); view = v; document.documentElement.classList.toggle('rv', v === 'review'); for (const x of ['games', 'review', 'openings']) { $('v-' + x).hidden = x !== v; $('t-' + x).setAttribute('aria-selected', x === v); }
   if (v === 'games') drawGames(); if (v === 'openings') drawOpenings(); if (v === 'review' && cur) draw();
 }
 for (const x of ['games', 'review', 'openings']) $('t-' + x).onclick = () => { go(x); scrollTo(0, 0); };
@@ -175,9 +182,9 @@ function board() {
 function coach() {
   if (line) {
     const s = line.sc[line.i], b = line.best[line.i], m = b && uciSan(position(), b);
-    return `<div><b>${line.i ? esc(line.mv.slice(0, line.i).map(x => x.san).join(' ')) : 'Trying other moves'}</b><p>${s == null ? 'Checking this position…' : `Evaluation ${show(s)}.${m ? ` Best here is ${esc(m.san)}.` : ''}`} Tap a piece to try a move.</p><button data-a="back">Back to the game</button></div>`;
+    return `<div><b>${line.i ? esc(line.mv.slice(0, line.i).map(x => x.san).join(' ')) : 'Trying other moves'}</b><p>${s == null ? 'Checking this position…' : `Evaluation ${show(s)}.${m ? ` Best here is ${esc(m.san)}.` : ''}`} Tap a piece to try a move.</p><button data-a="back">Back to game</button></div>`;
   }
-  if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? 'Step through the game, or tap Next key moment to jump to the turning points.' : 'Tap Review game to rate every move. You can also tap pieces to try your own moves.'}</p></div>`;
+  if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? 'Step through the game, or tap Key move to jump to the turning points.' : 'Tap Review game to rate every move. You can also tap pieces to try your own moves.'}</p></div>`;
   const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === 'w' ? '. ' : '… '), o = book.get(key(m.after));
   if (!rated) return `<div><b>${num}${esc(m.san)}</b><p>${o?.[2] ? esc(o[2]) : 'Not reviewed yet.'}</p></div>`;
   const { k } = rated.moves[ply - 1], [s0, best, , pv] = cur.a[ply - 1], s1 = cur.a[ply][0], side = m.color === 'w' ? 1 : -1, bm = best && uciSan(m.before, best); let t;
@@ -193,7 +200,7 @@ function coach() {
     else if (k === 'miss') t = 'The last move gave you a chance, and this lets it go. '; else if (bad && rep) t = `The strongest reply is ${esc(rep.san)}. `;
     if (bm) t += bad ? `Better was ${esc(pvSans(m.before, pv.split(' ')).slice(0, 5).join(' '))}.` : `${esc(bm.san)} was slightly better.`;
   }
-  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p><p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !['book', 'best', 'great', 'brilliant'].includes(k) ? '<button data-a="best">Show best line</button>' : ''}</div>`;
+  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p><p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !['book', 'best', 'great', 'brilliant'].includes(k) ? '<button data-a="best">Best line</button>' : ''}</div>`;
 }
 function graph() {
   const s = $('gr'), a = cur.a, W = s.clientWidth || 300, H = 110; s.style.display = a ? 'block' : 'none'; if (!a) return;
@@ -208,21 +215,22 @@ function draw() {
   const s = scoreNow(), end = new Chess(position()), pct = s == null ? 50 : win(s); $('bar').className = flip ? 'f' : ''; $('bar').firstChild.style.height = pct + '%';
   const lab = $('bar').lastChild, wh = (s ?? 0) >= 0; lab.textContent = s == null ? '' : end.isCheckmate() ? '#' : isMate(s) ? show(s) : (Math.abs(s) / 100).toFixed(Math.abs(s) >= 1000 ? 0 : 1); lab.style.cssText = `${wh !== flip ? 'bottom' : 'top'}:0;color:${wh ? '#0f1a3d' : '#fff'}`;
   $('say').innerHTML = coach();
-  $('runbox').hidden = !!busy; $('run').textContent = g.a ? 'Review again' : 'Review game';
+  $(g.a ? 'again' : 'runhere').append($('runbox')); $('rev').classList.toggle('un', !g.a); $('c-key').disabled = !rated; $('runbox').hidden = !!busy; $('run').textContent = g.a ? 'Review again' : 'Review game';
   $('op').innerHTML = `<div><span>White played</span><b>${esc(g.ow || 'No named opening')}</b></div><div><span>Black played</span><b>${esc(g.ob || 'No named opening')}</b></div>`;
   graph();
   const off = hist[0].color === 'b' ? 1 : 0; let h = '';
   hist.forEach((m, i) => { if ((i + off) % 2 === 0 || !i) h += `<span class="n">${(i + off >> 1) + 1}.</span>` + (off && !i ? '<span></span>' : ''); const k = rated?.moves[i].k; h += `<button data-p="${i + 1}" class="${i + 1 === ply && !line ? 'on' : ''}">${k && !['good', 'excellent', 'best'].includes(k) ? badge(k) : ''}${esc(m.san)}</button>`; });
   $('mv').innerHTML = h; const on = $('mv').querySelector('.on'); $('mv').scrollTop = on ? on.offsetTop - 120 : 0;
-  $('acc').innerHTML = !rated ? '' : `<tr class="big"><th>Accuracy</th><td>${ac[0] ?? '–'}</td><td>${ac[1] ?? '–'}</td></tr><tr><th></th><td>White</td><td>Black</td></tr>` + Object.keys(KINDS).map(k => `<tr><th>${badge(k)}${KINDS[k][0]}</th>${['w', 'b'].map(c => { const n = rated.moves.filter((m, i) => m.k === k && hist[i].color === c).length; return `<td><button data-k="${k}" data-c="${c}" ${n ? '' : 'disabled'} aria-label="${n} ${KINDS[k][0]}">${n}</button></td>`; }).join('')}</tr>`).join('');
+  $('acc').innerHTML = !rated ? '<tr><td>Review this game to see accuracy.</td></tr>' : `<tr class="big"><th>Accuracy</th><td>${ac[0] ?? '–'}</td><td>${ac[1] ?? '–'}</td></tr><tr><th></th><td>White</td><td>Black</td></tr>` + Object.keys(KINDS).map(k => `<tr><th>${badge(k)}${KINDS[k][0]}</th>${['w', 'b'].map(c => { const n = rated.moves.filter((m, i) => m.k === k && hist[i].color === c).length; return `<td><button data-k="${k}" data-c="${c}" ${n ? '' : 'disabled'} aria-label="${n} ${KINDS[k][0]}">${n}</button></td>`; }).join('')}</tr>`).join('');
   const url = /^https:\/\/(www\.)?(chess\.com|lichess\.org)\/\S+$/.test(g.link) ? ` · <a href="${esc(g.link)}" target="_blank" rel="noopener">Original game</a>` : '';
   $('meta').innerHTML = esc([g.date.replace(/\.+$/, ''), g.eco, g.res].filter(Boolean).join(' · ')) + url + (rated ? '<br>Accuracy uses Lichess’s published formula, so it won’t match chess.com exactly.' : '');
 }
-function to(p) { line = sel = null; ply = Math.max(0, Math.min(hist.length, p)); draw(); }
+function to(p) { closeSheets(); line = sel = null; ply = Math.max(0, Math.min(hist.length, p)); draw(); }
 const step = d => { if (line) { const i = line.i + d; if (i < 0) return to(line.at); if (i <= line.mv.length) { line.i = i; sel = null; probe(); draw(); } } else to(ply + d); };
 $('c-first').onclick = () => to(0); $('c-last').onclick = () => to(hist.length); $('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); $('c-flip').onclick = () => { flip = !flip; draw(); };
+$('c-moves').onclick = () => openSheet('sh-moves'); $('c-acc').onclick = () => openSheet('sh-acc');
 $('c-key').onclick = () => { if (!rated) return; const ks = rated.moves.map((m, i) => ['brilliant', 'great', 'mistake', 'miss', 'blunder'].includes(m.k) ? i + 1 : 0).filter(Boolean); if (ks.length) to(ks.find(p => p > ply) ?? ks[0]); };
-addEventListener('keydown', e => { if (view !== 'review' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const f = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), Home: () => to(0), End: () => to(hist.length), f: () => { flip = !flip; draw(); } }[e.key]; if (f) { e.preventDefault(); f(); } });
+addEventListener('keydown', e => { if (view !== 'review' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'Escape') return closeSheets(); const f = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), Home: () => to(0), End: () => to(hist.length), f: () => { flip = !flip; draw(); } }[e.key]; if (f) { e.preventDefault(); f(); } });
 $('mv').onclick = e => { const b = e.target.closest('[data-p]'); if (b) to(+b.dataset.p); };
 $('acc').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const ks = rated.moves.map((m, i) => m.k === b.dataset.k && hist[i].color === b.dataset.c ? i + 1 : 0).filter(Boolean); if (ks.length) to(ks.find(p => p > ply) ?? ks[0]); };
 $('gr').onclick = e => { const r = $('gr').getBoundingClientRect(); to(Math.round((e.clientX - r.left) / r.width * hist.length)); };
@@ -265,7 +273,7 @@ async function review(list) {
   busy = null; $('prog').hidden = !failed; if (failed) { $('progt').textContent = failed; $('prog').querySelector('i').style.width = 0; if (view === 'games') $('gs').textContent = failed; }
   else if (view === 'games') drawGames(); $('runbox').hidden = false; if (view === 'review') draw();
 }
-$('run').onclick = () => { const g = cur; rated = null; g.a = null; draw(); review([g]); };
+$('run').onclick = () => { closeSheets(); const g = cur; rated = null; g.a = null; draw(); review([g]); };
 $('all').onclick = () => busy ? halt() : review(games.filter(g => !g.a));
 $('lvl').value = store.get('lvl', '80000'); $('lvl').onchange = e => store.set('lvl', e.target.value);
 new ResizeObserver(() => cur && view === 'review' && graph()).observe($('gr'));
