@@ -33,6 +33,12 @@ for (const x of ['games', 'review', 'openings']) $('t-' + x).onclick = () => { g
 $('own').onclick = () => { go('games'); scrollTo(0, 0); };
 
 /* ---------- games list ---------- */
+function row([g, i]) {
+  const o = outcome(g), r = o ? { w: 'Won', x: 'Lost', d: 'Draw' }[o] : g.res.replace(/1\/2-1\/2/, '½–½').replace('-', '–');
+  return `<button class="g" data-i="${i}"><span class="who">${esc(g.w)} vs ${esc(g.b)}</span><span class="res ${o || ''}">${esc(r)}</span>
+<span class="o"><span>White</span><b>${esc(g.ow || 'No named opening')}</b><span>Black</span><b>${esc(g.ob || 'No named opening')}</b></span>
+<span class="mute">${esc([g.date.replace(/\.+$/, ''), g.eco, Math.ceil(g.s.split(' ').length / 2) + ' moves'].filter(Boolean).join(' · '))}</span><span class="mute">${g.acc ? g.acc.map(x => x ?? '–').join(' / ') + ' accuracy' : 'Not reviewed'}</span></button>`;
+}
 function drawGames() {
   const n = games.length, done = games.filter(g => g.a).length;
   $('gh').textContent = sample ? 'Three famous games to try' : n + (n === 1 ? ' game' : ' games');
@@ -42,15 +48,10 @@ function drawGames() {
   const names = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 30); if (me && !names.some(x => x.toLowerCase() === me.toLowerCase())) names.unshift(me);
   $('me').innerHTML = '<option value="">You are…</option>' + names.map(x => `<option value="${esc(x)}"${x.toLowerCase() === me.toLowerCase() ? ' selected' : ''}>You are ${esc(x)}</option>`).join('');
   const q = $('q').value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(' ').toLowerCase().includes(q));
-  $('gl').innerHTML = hit.slice(0, limit).map(([g, i]) => {
-    const o = outcome(g), r = o ? { w: 'Won', x: 'Lost', d: 'Draw' }[o] : g.res.replace(/1\/2-1\/2/, '½–½').replace('-', '–');
-    return `<button class="g" data-i="${i}"><span class="who">${esc(g.w)} vs ${esc(g.b)}</span><span class="res ${o || ''}">${esc(r)}</span>
-<span class="o"><span>White</span><b>${esc(g.ow || 'No named opening')}</b><span>Black</span><b>${esc(g.ob || 'No named opening')}</b></span>
-<span class="mute">${esc([g.date.replace(/\.+$/, ''), g.eco, Math.ceil(g.s.split(' ').length / 2) + ' moves'].filter(Boolean).join(' · '))}</span><span class="mute">${g.acc ? g.acc.map(x => x ?? '–').join(' / ') + ' accuracy' : 'Not reviewed'}</span></button>`;
-  }).join('') || '<p>No games match that search.</p>';
+  $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || '<p>No games match that search.</p>';
   $('more').hidden = hit.length <= limit;
 }
-$('gl').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { open(games[b.dataset.i]); go('review'); scrollTo(0, 0); } };
+$('gl').onclick = $('ol').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { open(games[b.dataset.i]); go('review'); scrollTo(0, 0); } };
 $('more').onclick = () => { limit += PAGE; drawGames(); };
 $('q').oninput = () => { limit = PAGE; drawGames(); };
 $('me').onchange = e => { me = e.target.value; store.set('me', me); drawGames(); if (cur) { flip = mine(cur) === 'b'; draw(); } };
@@ -128,16 +129,26 @@ function autoStart() {
 }
 
 /* ---------- openings ---------- */
+let picked = null, shown = PAGE; // picked: { side: 'w' or 'b', name } while one opening's games are listed
 function drawOpenings() {
-  const known = !sample && games.some(mine), sets = known ? [['When you play White', g => mine(g) === 'w', g => g.ow], ['When you play Black', g => mine(g) === 'b', g => g.ob]] : [['Played by White', () => 1, g => g.ow], ['Played by Black', () => 1, g => g.ob]];
+  const known = !sample && games.some(mine), sets = [['w', known ? 'When you play White' : 'Played by White', g => g.ow], ['b', known ? 'When you play Black' : 'Played by Black', g => g.ob]];
+  const group = ([side, , name]) => { const m = {}; games.forEach((g, i) => { if (known && mine(g) !== side) return; const r = m[family(name(g) || 'No named opening')] ??= { list: [], w: 0, d: 0, x: 0 }; r.list.push([g, i]); const o = outcome(g); if (o) r[o]++; }); return m; };
+  const count = n => `${n} ${n === 1 ? 'game' : 'games'}`, record = r => `${r.w} won, ${r.d} drawn, ${r.x} lost`;
+  const set = picked && sets.find(s => s[0] === picked.side), one = set && group(set)[picked.name]; if (!one) picked = null;
+  $('ok').hidden = !one; $('ot').hidden = !!one; $('ol').hidden = !one; $('om').hidden = !one || one.list.length <= shown;
+  if (one) {
+    $('oh').textContent = picked.name; $('os').textContent = [set[1], count(one.list.length), known && one.w + one.d + one.x ? record(one) : ''].filter(Boolean).join(' · ');
+    $('ol').innerHTML = one.list.slice(0, shown).map(row).join(''); return;
+  }
   $('oh').textContent = known ? 'Your openings' : 'Openings in these games';
-  $('os').textContent = known ? 'Green is games you won, grey is draws, red is games you lost.' : sample ? 'From the sample games. Add yours to see your own.' : 'Choose who you are on the Games tab to see your results by opening.';
-  $('ot').innerHTML = sets.map(([t, f, n]) => {
-    const m = {}; games.filter(f).forEach(g => { const k = family(n(g) || 'No named opening'), r = m[k] ??= { n: 0, w: 0, d: 0, x: 0 }; r.n++; const o = outcome(g); if (o) r[o]++; });
-    return `<div><h3>${t}</h3>${Object.entries(m).sort((a, b) => b[1].n - a[1].n).map(([k, r]) => { const c = r.w + r.d + r.x;
-      return `<div class="ob"><p><b>${esc(k)}</b><span>${r.n} ${r.n === 1 ? 'game' : 'games'}</span></p>${known && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${r.w} won, ${r.d} drawn, ${r.x} lost</span>` : ''}</div>`; }).join('') || '<p class="mute">None yet.</p>'}</div>`;
-  }).join('');
+  $('os').textContent = known ? 'Tap an opening to see its games. Green is won, grey is drawn, red is lost.' : sample ? 'From the sample games. Add yours to see your own.' : 'Choose who you are on the Games tab to see your results by opening.';
+  $('ot').innerHTML = sets.map(s => `<div><h3>${s[1]}</h3>${Object.entries(group(s)).sort((a, b) => b[1].list.length - a[1].list.length).map(([k, r]) => { const c = r.w + r.d + r.x;
+    return `<button class="ob" data-side="${s[0]}" data-name="${esc(k)}"><p><b>${esc(k)}</b><span>${count(r.list.length)}</span></p>${known && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${record(r)}</span>` : ''}</button>`; }).join('') || '<p class="mute">None yet.</p>'}</div>`).join('');
 }
+let listTop = 0;
+$('ot').onclick = e => { const b = e.target.closest('[data-name]'); if (!b) return; listTop = scrollY; picked = { side: b.dataset.side, name: b.dataset.name }; shown = PAGE; drawOpenings(); scrollTo(0, 0); };
+$('ok').onclick = () => { picked = null; drawOpenings(); scrollTo(0, listTop); };
+$('om').onclick = () => { shown += PAGE; drawOpenings(); };
 
 /* ---------- review screen ---------- */
 function history(g) { const c = new Chess(g.fen); return g.s.split(' ').map(s => c.move(s)); }
