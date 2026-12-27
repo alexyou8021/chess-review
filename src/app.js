@@ -25,7 +25,7 @@ const outcome = g => { const s = mine(g); return !s || g.res === '*' ? null : g.
 const family = n => n.split(':')[0];
 
 /* ---------- views ---------- */
-const closeSheets = () => document.querySelectorAll('.sheet.open').forEach(s => s.classList.remove('open'));
+const closeSheets = () => { document.querySelectorAll('.sheet.open').forEach(s => s.classList.remove('open')); if ($('chat').hidden) document.documentElement.classList.remove('chatting'); };
 const openSheet = id => { closeSheets(); $(id).classList.add('open'); $(id).scrollTop = 0; $(id).querySelector('.on')?.scrollIntoView({ block: 'center' }); graph(); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 // On phones the Review screen stays put: no pinch zoom, no page scroll. Sheets still scroll.
@@ -249,8 +249,8 @@ function coach() {
     const s = line.sc[line.i], b = line.best[line.i], m = b && uciSan(position(), b);
     return `<div><b>${line.i ? esc(line.mv.slice(0, line.i).map(x => x.san).join(' ')) : 'Trying other moves'}</b><p>${s == null ? 'Checking this position…' : `Evaluation ${show(s)}.${m ? ` Best here is ${esc(m.san)}.` : ''}`} Tap a piece to try a move.</p><button data-a="back">Back to game</button></div>`;
   }
-  if (!ply && cur.shared) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>Someone shared this review with you. Tap ▶\uFE0E to step through it, or Key move for the turning points.</p></div>`;
-  if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? 'Step through the game, or tap Key move to jump to the turning points.' : 'Tap Review game to rate every move. You can also tap pieces to try your own moves.'}</p></div>`;
+  if (!ply && cur.shared) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>Someone shared this review with you. Tap ▶\uFE0E to step through it, or Moves to see every move.</p></div>`;
+  if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? 'Tap ▶\uFE0E to step through the game, or Moves to see every move and its rating.' : 'Tap Review game to rate every move. You can also tap pieces to try your own moves.'}</p></div>`;
   const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === 'w' ? '. ' : '… '), o = book.get(key(m.after));
   if (!rated) return `<div><b>${num}${esc(m.san)}</b><p>${o?.[2] ? esc(o[2]) : 'Not reviewed yet.'}</p></div>`;
   const { k } = rated.moves[ply - 1], [s0, best, , pv] = cur.a[ply - 1], s1 = cur.a[ply][0], side = m.color === 'w' ? 1 : -1, bm = best && uciSan(m.before, best); let t;
@@ -322,7 +322,7 @@ function draw() {
   const s = scoreNow(), end = new Chess(position()), pct = s == null ? 50 : win(s); $('bar').className = flip ? 'f' : ''; $('bar').firstChild.style.height = pct + '%';
   const lab = $('bar').lastChild, wh = (s ?? 0) >= 0; lab.textContent = s == null ? '' : end.isCheckmate() ? '#' : isMate(s) ? show(s) : (Math.abs(s) / 100).toFixed(Math.abs(s) >= 1000 ? 0 : 1); lab.style.cssText = `${wh !== flip ? 'bottom' : 'top'}:0;color:${wh ? '#0f1a3d' : '#fff'}`;
   $('say').innerHTML = coach();
-  $('rev').classList.toggle('un', !g.a); $('c-key').disabled = $('c-share').disabled = !rated; $('runbox').hidden = !!busy || !!g.a;
+  $('rev').classList.toggle('un', !g.a); $('c-share').disabled = !rated; $('runbox').hidden = !!busy || !!g.a;
   $('op').innerHTML = `<div><span>White played</span><b>${esc(g.ow || 'No named opening')}</b></div><div><span>Black played</span><b>${esc(g.ob || 'No named opening')}</b></div>`;
   graph();
   const off = hist[0].color === 'b' ? 1 : 0; let h = '';
@@ -333,11 +333,15 @@ function draw() {
   $('ld').hidden = !store.get('litoken', '');
   $('meta').innerHTML = esc([when(g).slice(0, 10).trim().replace(/\.+$/, ''), g.eco, g.res].filter(Boolean).join(' · ')) + url + (rated ? '<br>Accuracy uses Lichess’s published formula, so it won’t match chess.com exactly.' : '');
 }
-function to(p) { closeSheets(); if (!hist.length) return; line = sel = null; ply = Math.max(0, Math.min(hist.length, p)); draw(); }
+function to(p) { if (!$('sh-moves').classList.contains('open')) closeSheets(); if (!hist.length) return; line = sel = null; ply = Math.max(0, Math.min(hist.length, p)); draw(); }
 const step = d => { if (line) { const i = line.i + d; if (i < 0) return to(line.at); if (i <= line.mv.length) { line.i = i; sel = null; probe(); draw(); } } else to(ply + d); };
-$('c-first').onclick = () => to(0); $('c-last').onclick = () => to(hist.length); $('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); $('c-flip').onclick = () => { flip = !flip; draw(); };
-$('c-moves').onclick = () => openSheet('sh-moves'); $('c-acc').onclick = () => openSheet('sh-acc');
-$('c-key').onclick = () => { if (!rated) return; const ks = rated.moves.map((m, i) => ['brilliant', 'great', 'mistake', 'miss', 'blunder'].includes(m.k) ? i + 1 : 0).filter(Boolean); if (ks.length) to(ks.find(p => p > ply) ?? ks[0]); };
+$('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); $('c-flip').onclick = () => { flip = !flip; draw(); };
+$('c-moves').onclick = () => { closeChat(); closeSheets(); $('sh-moves').classList.add('open'); document.documentElement.classList.add('chatting'); placeMoves(); draw(); };
+$('m-prev').onclick = () => step(-1); $('m-next').onclick = () => step(1);
+function placeMoves() {
+  const m = $('sh-moves'), side = innerWidth > innerHeight; if (!m.classList.contains('open') || !fixed.matches) { m.style.top = m.style.left = ''; return; }
+  m.style.top = (side ? 0 : document.querySelector('.bx').getBoundingClientRect().bottom + 4) + 'px'; m.style.left = side ? '46%' : ''; }
+addEventListener('resize', placeMoves); $('c-acc').onclick = () => openSheet('sh-acc');
 addEventListener('keydown', e => { if (view !== 'review' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'Escape') { closeSheets(); return closeChat(); } const f = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), Home: () => to(0), End: () => to(hist.length), f: () => { flip = !flip; draw(); } }[e.key]; if (f) { e.preventDefault(); f(); } });
 $('mv').onclick = e => { const b = e.target.closest('[data-p]'); if (b) to(+b.dataset.p); };
 $('acc').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const ks = rated.moves.map((m, i) => m.k === b.dataset.k && hist[i].color === b.dataset.c ? i + 1 : 0).filter(Boolean); if (ks.length) to(ks.find(p => p > ply) ?? ks[0]); };

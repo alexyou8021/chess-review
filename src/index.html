@@ -68,6 +68,9 @@ main{padding-block:20px 48px}
 .m{max-width:92%;padding:10px 12px;border-radius:14px;background:var(--soft);align-self:flex-start;overflow-wrap:anywhere}.m p+p,.m ul,.m p+ul,.m ul+p{margin-top:8px}.m ul{margin-bottom:0;padding-left:18px}.m.u{background:var(--act);color:var(--acti);align-self:flex-end}.m.e{background:none;padding:0}.m small{display:block;opacity:.8;font-size:13px}
 .m button{display:inline-flex;min-height:36px;padding:4px 10px;margin:3px 0;font-size:15px;text-align:left;background:var(--bg);border:1px solid var(--line)}
 .sg{display:flex;flex-wrap:wrap;gap:8px}.sg button{font-size:15px;padding:6px 12px}
+.mn{display:flex;gap:6px}
+/* On phones the move list sits under the board, which stays in view. */
+@media(max-width:859.98px),(max-height:500.98px){#sh-moves.open{display:flex;flex-direction:column;gap:0;bottom:0;padding:0 16px;overflow:hidden;z-index:15;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -4px 16px #0003}#sh-moves .shh{flex:none;padding-block:6px}#sh-moves h2{font-size:20px}#sh-moves button{min-height:40px}#sh-moves #mv{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;align-content:start;padding-bottom:12px}}
 #ch{display:none}.ch button{white-space:nowrap}
 #cf{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line);flex:none}#cf textarea{min-height:44px;height:44px;resize:none;flex:1}
 #cs{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:14px;display:grid;gap:12px;align-content:start}#cs label{font-weight:600;display:grid;gap:6px}
@@ -79,11 +82,11 @@ main{padding-block:20px 48px}
 <div class="pl"><b id="ptop"></b><span id="atop"></span></div>
 <div class="bx"><div class="bw"><div id="bar"><i></i><span></span></div><div id="bd" aria-label="Chess board"></div></div></div>
 <div class="pl"><b id="pbot"></b><span id="abot"></span></div>
-<div class="ctl"><div class="cr"><button id="c-first" aria-label="First position">⏮&#xFE0E;</button><button id="c-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="c-next" aria-label="Next move">▶&#xFE0E;</button><button id="c-last" aria-label="Last position">⏭&#xFE0E;</button><button id="c-ai" class="go" hidden>Ask AI</button></div><div class="cr c2"><button id="c-flip">Flip</button><button id="c-key">Key move</button><button id="c-moves">Moves</button><button id="c-acc">Accuracy</button><button id="c-share">Share</button></div></div>
+<div class="ctl"><div class="cr"><button id="c-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="c-next" aria-label="Next move">▶&#xFE0E;</button><button id="c-ai" class="go" hidden>Ask AI</button></div><div class="cr c2"><button id="c-flip">Flip</button><button id="c-moves">Moves</button><button id="c-acc">Accuracy</button><button id="c-share">Share</button></div></div>
 </div><div class="side"><div class="say" id="say" aria-live="polite"></div>
 <div id="runhere"><div id="runbox"><button class="go" id="run" style="width:100%">Review game</button></div></div>
 <div id="prog" hidden><p id="progt" class="mute"></p><div class="pg"><i></i></div></div>
-<div class="sheet" id="sh-moves"><div class="shh"><h2>Moves</h2><button data-close>Close</button></div><div id="mv"></div></div>
+<div class="sheet" id="sh-moves"><div class="shh"><h2>Moves</h2><span class="mn"><button id="m-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="m-next" aria-label="Next move">▶&#xFE0E;</button><button data-close>Close</button></span></div><div id="mv"></div></div>
 <div class="sheet" id="sh-acc"><div class="shh"><h2>Accuracy</h2><button data-close>Close</button></div><table class="acc" id="acc"></table><svg id="gr" role="img" aria-label="Evaluation graph"></svg><div class="op" id="op"></div><p class="mute" id="meta"></p><button id="ld" hidden>Disconnect Lichess</button></div></div></div></section>
 <style>
 .add{display:grid;gap:7px;background:var(--soft);border-radius:12px;padding:10px;margin-block:0 18px}.im{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}.im select{padding-inline:8px 4px}.im button{padding-inline:14px}#sm{font-size:14px;line-height:18px}#sm:empty{display:none}.add button:not(.go){background:var(--bg)}
