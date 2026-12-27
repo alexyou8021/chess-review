@@ -37,7 +37,7 @@ main{padding-block:20px 48px}
 #bd svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .bdg{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;font-size:13px;width:24px;height:24px;flex:none;line-height:1}
 #bd .bdg{position:absolute;z-index:3;right:-6%;top:-6%;width:44%;height:44%;font-size:clamp(11px,2.6vw,15px);box-shadow:0 1px 3px #0006}
-.ctl{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}.ctl button{padding:4px;font-size:15px}
+.ctl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}#c-flip,#c-key{grid-column:span 2}.ctl button{padding:4px;font-size:15px}
 .say{background:var(--soft);border-radius:12px;padding:14px;display:flex;gap:12px}.say b{font-size:17px}.say button{background:var(--bg);margin-top:8px}
 .side{display:grid;gap:18px;align-content:start}
 .op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}.op div{padding:12px}.op div+div{background:#26304f;color:#fff}.op span{font-size:14px;display:block;opacity:.8}.op b{display:block;line-height:1.25}
@@ -53,7 +53,7 @@ main{padding-block:20px 48px}
 <div class="pl"><b id="ptop"></b><span id="atop"></span></div>
 <div class="bw"><div id="bar"><i></i><span></span></div><div id="bd" aria-label="Chess board"></div></div>
 <div class="pl"><b id="pbot"></b><span id="abot"></span></div>
-<div class="ctl"><button id="c-first" aria-label="First position">⏮&#xFE0E;</button><button id="c-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="c-next" aria-label="Next move">▶&#xFE0E;</button><button id="c-last" aria-label="Last position">⏭&#xFE0E;</button><button id="c-flip">Flip</button><button id="c-key" title="Jump to the next key moment">Key</button></div>
+<div class="ctl"><button id="c-first" aria-label="First position">⏮&#xFE0E;</button><button id="c-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="c-next" aria-label="Next move">▶&#xFE0E;</button><button id="c-last" aria-label="Last position">⏭&#xFE0E;</button><button id="c-flip">Flip board</button><button id="c-key" >Next key moment</button></div>
 </div><div class="side"><div class="say" id="say" aria-live="polite"></div>
 <div id="runbox"><div class="run"><select id="lvl" aria-label="Review depth"><option value="80000">Quick review</option><option value="250000">Standard review</option><option value="1000000">Deep review</option></select><button class="go" id="run">Review game</button></div></div>
 <div id="prog" hidden><p id="progt" class="mute"></p><div class="pg"><i></i></div></div>
@@ -62,6 +62,7 @@ main{padding-block:20px 48px}
 <style>
 .add{display:grid;gap:12px;background:var(--soft);border-radius:16px;padding:18px;margin-block:0 26px}.add button:not(.go){background:var(--bg)}
 details.add>*+*{margin-top:12px}.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 130px}textarea{min-height:92px;resize:vertical}summary{cursor:pointer;font-weight:600;padding:8px 0}
+#sl{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.chip{display:flex;max-width:100%;background:var(--bg);border-radius:10px;overflow:hidden}#sl .chip button{background:none;border-radius:0;overflow-wrap:anywhere;text-align:left}.chip button+button{padding:8px 12px;color:var(--mute)}.chip.on{background:var(--act);color:var(--acti)}#sl .chip.on button{color:inherit}
 .bar2{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.bar2>*{flex:1 1 150px;width:auto}
 .g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:none;border-top:1px solid var(--line);border-radius:0;padding:14px 4px;font-weight:400;align-items:start}
 .g:hover{background:var(--soft)}.g .who{font-weight:800}.g .o{grid-column:1/-1;display:grid;grid-template-columns:52px minmax(0,1fr);font-size:15px;gap:0 8px}.g .o span{color:var(--mute)}
@@ -73,7 +74,7 @@ details.add>*+*{margin-top:12px}.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{
 <section id="v-games" hidden>
 <div class="add" id="auto" hidden><h2>Import your games</h2><p>Enter your username once. New games load each time you open this page.</p>
 <div class="row"><select id="ss" aria-label="Chess site"><option value="chess">Chess.com</option><option value="lichess">Lichess</option></select><input id="su" placeholder="Your username" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your username"></div>
-<div class="row"><button class="go" id="sb">Get my games</button><button id="so" hidden>Load older games</button></div><p id="sm" role="status"></p></div>
+<div class="row"><button class="go" id="sb">Get my games</button><button id="so" hidden>Load older games</button></div><div id="sr" hidden><p class="mute">Saved usernames</p><div id="sl"></div></div><p id="sm" role="status"></p></div>
 <details class="add" id="pgnbox" open><summary><b>Add games from PGN</b></summary><p>Paste PGN below, or open a .pgn file. One game or hundreds at once.</p>
 <textarea id="pgn" aria-label="PGN text" placeholder="Paste PGN here"></textarea>
 <div class="row"><button class="go" id="add">Add games</button><button id="pick">Open a .pgn file</button><input type="file" id="file" multiple hidden></div>

@@ -48,7 +48,7 @@ $('q').oninput = () => { limit = 40; drawGames(); };
 $('me').onchange = e => { me = e.target.value; store.set('me', me); drawGames(); if (cur) { flip = mine(cur) === 'b'; draw(); } };
 let sure = 0;
 $('clr').onclick = () => { if (!sure) { $('clr').textContent = 'Tap again to remove'; sure = setTimeout(() => { sure = 0; $('clr').textContent = 'Remove all'; }, 3000); return; }
-  clearTimeout(sure); sure = 0; $('clr').textContent = 'Remove all'; halt(); games = []; save(); store.set('sync', {}); store.set('acct', null); loadSample().then(() => go('games')); };
+  clearTimeout(sure); sure = 0; $('clr').textContent = 'Remove all'; halt(); games = []; save(); store.set('sync', {}); store.set('acct', null); drawAccounts(); loadSample().then(() => go('games')); };
 
 async function add(text, auto) {
   await ready; const parts = split(text), have = new Set(sample ? [] : games.map(g => g.id)), fresh = []; let bad = 0, dup = 0;
@@ -93,8 +93,8 @@ async function get(url, headers) {
 async function sync(older) {
   const u = $('su').value.trim(), site = $('ss').value; if (!u || syncing) return;
   const id = site + ':' + u.toLowerCase(), all = store.get('sync', {}), st = all[id] || {}, say = (t, bad) => { $('sm').textContent = t; $('sm').className = bad ? 'err' : ''; };
-  syncing = true; $('sb').disabled = $('so').disabled = true; store.set('acct', { site, u }); let n = 0;
-  if (me.toLowerCase() !== u.toLowerCase()) { me = u; store.set('me', me); }
+  syncing = true; $('sb').disabled = $('so').disabled = true; let n = 0; const was = me;
+  if (me.toLowerCase() !== u.toLowerCase()) me = u;
   try {
     say('Checking for new games…');
     if (site === 'chess') {
@@ -112,12 +112,25 @@ async function sync(older) {
       const d = split(t).map(g => Date.parse(`${(g.h.UTCDate || '').replace(/\./g, '-')}T${g.h.UTCTime || '00:00:00'}Z`)).filter(Boolean);
       if (d.length) st.first = Math.min(st.first || Infinity, ...d); if (!older) st.last = t0 - 6 * 36e5; if (older || !('more' in st)) st.more = d.length >= 200;
     }
-    all[id] = st; store.set('sync', all); lastSync = Date.now(); $('msg').textContent = '';
+    all[id] = st; store.set('sync', all); store.set('me', me); remember(site, u); lastSync = Date.now(); $('msg').textContent = '';
     say(n ? `Added ${n} new ${n === 1 ? 'game' : 'games'}.` : older ? 'No older games found.' : 'You’re up to date.');
-  } catch (e) { say(e.message, true); }
+  } catch (e) { me = was; say(e.message, true); }
   syncing = false; $('sb').disabled = $('so').disabled = false; $('so').hidden = !st.more; if (view === 'games') drawGames();
 }
+const same = (a, b) => a && b && a.site === b.site && a.u.toLowerCase() === b.u.toLowerCase();
+const accounts = () => { const a = store.get('accts', []), last = store.get('acct'); return last && !a.some(x => same(x, last)) ? [last, ...a] : a; };
+function remember(site, u) { const x = { site, u }; store.set('accts', [x, ...accounts().filter(a => !same(a, x))].slice(0, 8)); store.set('acct', x); drawAccounts(); }
+function drawAccounts() {
+  const list = accounts(), on = store.get('acct'); $('sr').hidden = !list.length;
+  $('sl').innerHTML = list.map((a, i) => `<span class="chip${same(a, on) ? ' on' : ''}"><button data-use="${i}">${esc(a.u)} · ${a.site === 'chess' ? 'Chess.com' : 'Lichess'}</button><button data-del="${i}" aria-label="Forget ${esc(a.u)}">✕</button></span>`).join('');
+}
+$('sl').onclick = e => {
+  const b = e.target.closest('button'); if (!b || syncing) return; const list = accounts(), a = list[b.dataset.use ?? b.dataset.del];
+  if (b.dataset.use) { $('ss').value = a.site; $('su').value = a.u; sync(); return; }
+  if (same(a, store.get('acct'))) { store.set('acct', null); $('su').value = ''; } store.set('accts', list.filter(x => x !== a)); drawAccounts();
+};
 function autoStart() {
+  drawAccounts();
   $('auto').hidden = false; $('get').hidden = true; $('pgnbox').open = false; const a = store.get('acct'); if (a) { $('ss').value = a.site; $('su').value = a.u; }
   $('sb').onclick = () => sync(); $('so').onclick = () => sync(true); $('su').onkeydown = e => { if (e.key === 'Enter') sync(); };
   if (a) sync(); document.addEventListener('visibilitychange', () => { if (!document.hidden && store.get('acct') && Date.now() - lastSync > 12e4) sync(); });
@@ -164,7 +177,7 @@ function coach() {
     const s = line.sc[line.i], b = line.best[line.i], m = b && uciSan(position(), b);
     return `<div><b>${line.i ? esc(line.mv.slice(0, line.i).map(x => x.san).join(' ')) : 'Trying other moves'}</b><p>${s == null ? 'Checking this position…' : `Evaluation ${show(s)}.${m ? ` Best here is ${esc(m.san)}.` : ''}`} Tap a piece to try a move.</p><button data-a="back">Back to the game</button></div>`;
   }
-  if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? 'Step through the game, or tap Key to jump to the turning points.' : 'Tap Review game to rate every move. You can also tap pieces to try your own moves.'}</p></div>`;
+  if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? 'Step through the game, or tap Next key moment to jump to the turning points.' : 'Tap Review game to rate every move. You can also tap pieces to try your own moves.'}</p></div>`;
   const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === 'w' ? '. ' : '… '), o = book.get(key(m.after));
   if (!rated) return `<div><b>${num}${esc(m.san)}</b><p>${o?.[2] ? esc(o[2]) : 'Not reviewed yet.'}</p></div>`;
   const { k } = rated.moves[ply - 1], [s0, best, , pv] = cur.a[ply - 1], s1 = cur.a[ply][0], side = m.color === 'w' ? 1 : -1, bm = best && uciSan(m.before, best); let t;
