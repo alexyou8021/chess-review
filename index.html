@@ -4437,7 +4437,7 @@ var outcome = (g) => {
   const s = mine(g);
   return !s || g.res === "*" ? null : g.res.startsWith("1/2") ? "d" : g.res === "1-0" === (s === "w") ? "w" : "x";
 };
-var family = (n) => n.split(":")[0];
+var family = (n) => n.split(/[:,]/)[0];
 var closeSheets = () => {
   document.querySelectorAll(".sheet.open").forEach((s) => s.classList.remove("open"));
   if ($("chat").hidden) document.documentElement.classList.remove("chatting");

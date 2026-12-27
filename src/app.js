@@ -24,7 +24,7 @@ const idOf = a => a.site + ':' + a.u.toLowerCase();
 const side = (g, u) => !u ? null : g.w.toLowerCase() === u.toLowerCase() ? 'w' : g.b.toLowerCase() === u.toLowerCase() ? 'b' : null;
 const mine = g => sample || !player ? null : side(g, player.u);
 const outcome = g => { const s = mine(g); return !s || g.res === '*' ? null : g.res.startsWith('1/2') ? 'd' : (g.res === '1-0') === (s === 'w') ? 'w' : 'x'; };
-const family = n => n.split(':')[0];
+const family = n => n.split(/[:,]/)[0];
 
 /* ---------- views ---------- */
 const closeSheets = () => { document.querySelectorAll('.sheet.open').forEach(s => s.classList.remove('open')); if ($('chat').hidden) document.documentElement.classList.remove('chatting'); };
