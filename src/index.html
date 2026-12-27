@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Free chess game review</title>
 <meta name="claude:search" content="Chess game review tool in the spirit of chess.com's Game Review. Enter a chess.com or Lichess username, see which opening White and Black played in every game, then run Stockfish in the browser for accuracy, move ratings, best moves and an evaluation graph. Deep blue page with a blue and white board.">
+<meta property="og:title" content="Chess game review"><meta property="og:description" content="Step through the game with accuracy scores, move ratings and better moves."><meta property="og:type" content="website">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="pieces.css">
 <style>
@@ -25,7 +26,7 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 nav{display:flex;gap:4px}nav button{background:none;color:#cfd9fb;border-radius:10px 10px 0 0}nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 main{padding-block:20px 48px}
 #rev{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-@media(min-width:860px) and (min-height:501px){#c-moves,#c-acc,.shh button{display:none}.ctl #c-flip,.ctl #c-key{grid-column:span 10}#rev{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:32px}}
+@media(min-width:860px) and (min-height:501px){#c-moves,#c-acc,.shh button{display:none}#rev{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:32px}}
 .pl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;align-items:baseline}.pl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bw{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px}
 #bar{background:#26304f;border-radius:4px;overflow:hidden;position:relative;border:1px solid var(--line)}#bar i{position:absolute;inset-inline:0;bottom:0;background:#fff;transition:height .25s}#bar.f i{bottom:auto;top:0}
@@ -37,7 +38,7 @@ main{padding-block:20px 48px}
 #bd svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .bdg{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;font-size:13px;width:24px;height:24px;flex:none;line-height:1}
 #bd .bdg{position:absolute;z-index:3;right:-6%;top:-6%;width:44%;height:44%;font-size:clamp(11px,2.6vw,15px);box-shadow:0 1px 3px #0006}
-.ctl{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));column-gap:0;row-gap:6px;margin:10px -3px 0}.ctl button{grid-column:span 5;margin-inline:3px}.ctl.ai button:nth-child(-n+5){grid-column:span 4}.ctl button{padding:4px;font-size:15px}
+.ctl{display:grid;gap:6px;margin-top:10px}.cr{display:flex;gap:6px}.ctl button{flex:1 1 0;padding:4px;font-size:15px}.c2 button{flex:1 1 auto;white-space:nowrap}
 .say{background:var(--soft);border-radius:12px;padding:14px;display:flex;gap:12px}.say b{font-size:17px}.say button{background:var(--bg);margin-top:8px}
 .side{display:grid;gap:18px;align-content:start}
 .op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}.op div{padding:12px}.op div+div{background:#26304f;color:#fff}.op span{font-size:14px;display:block;opacity:.8}.op b{display:block;line-height:1.25}
@@ -77,7 +78,7 @@ main{padding-block:20px 48px}
 <div class="pl"><b id="ptop"></b><span id="atop"></span></div>
 <div class="bx"><div class="bw"><div id="bar"><i></i><span></span></div><div id="bd" aria-label="Chess board"></div></div></div>
 <div class="pl"><b id="pbot"></b><span id="abot"></span></div>
-<div class="ctl"><button id="c-first" aria-label="First position">⏮&#xFE0E;</button><button id="c-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="c-next" aria-label="Next move">▶&#xFE0E;</button><button id="c-last" aria-label="Last position">⏭&#xFE0E;</button><button id="c-ai" class="go" hidden>Ask AI</button><button id="c-flip">Flip</button><button id="c-key" >Key move</button><button id="c-moves">Moves</button><button id="c-acc">Accuracy</button></div>
+<div class="ctl"><div class="cr"><button id="c-first" aria-label="First position">⏮&#xFE0E;</button><button id="c-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="c-next" aria-label="Next move">▶&#xFE0E;</button><button id="c-last" aria-label="Last position">⏭&#xFE0E;</button><button id="c-ai" class="go" hidden>Ask AI</button></div><div class="cr c2"><button id="c-flip">Flip</button><button id="c-key">Key move</button><button id="c-moves">Moves</button><button id="c-acc">Accuracy</button><button id="c-share">Share</button></div></div>
 </div><div class="side"><div class="say" id="say" aria-live="polite"></div>
 <div id="runhere"><div id="runbox"><div class="run"><select id="lvl" aria-label="Review depth"><option value="80000">Quick review</option><option value="250000">Standard review</option><option value="1000000">Deep review</option></select><button class="go" id="run">Review game</button></div></div></div>
 <div id="prog" hidden><p id="progt" class="mute"></p><div class="pg"><i></i></div></div>

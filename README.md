@@ -5,6 +5,7 @@ Free chess game review that runs in the browser: https://alexyou8021.github.io/c
 - Imports your games from chess.com or Lichess by username, and checks for new ones each time you open it
 - Names the opening White and Black played in every game
 - Rates each move with Stockfish and shows accuracy, better moves and an evaluation graph
+- **Share** makes a link that opens the whole review; the review is stored in the link itself
 - **Ask AI** explains moves and ratings, using your own free Google Gemini key and checking moves with Stockfish
 
 Games, reviews and your Gemini key are stored only in your browser. The key is sent only to Google. Never commit a key to this repository.

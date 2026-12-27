@@ -20,10 +20,14 @@ export function read({ h, t }, book) {
   const end = /(1-0|0-1|1\/2-1\/2|\*)\s*$/.exec(s.trim())?.[1];
   const toks = s.replace(/(^|\s)(1-0|0-1|1\/2-1\/2|\*)(?=\s|$)/g, ' ').replace(/\$\d+/g, ' ').replace(/\d+\.+/g, ' ').split(/\s+/).filter(x => x && !/^[!?.…]+$/.test(x));
   const c = new Chess(h.FEN || START), sans = [], own = { w: null, b: null }; let last = null;
+  // Play moves only while the game is near known theory: replaying whole games made big imports slow.
+  let off = 0;
   for (const x of toks) {
-    let m; try { m = c.move(x.replace(/[!?]+$/, '').replace(/0/g, 'O').replace(/=O/, '=0')); } catch { return null; }
-    sans.push(m.san);
-    if (!h.FEN && sans.length <= 40) { const o = book.get(key(m.after)); if (o?.[1]) { own[m.color] = finer(own[m.color], o); last = finer(last, o); } }
+    const t = x.replace(/[!?]+$/, '').replace(/0-0-0/, 'O-O-O').replace(/0-0/, 'O-O');
+    if (h.FEN || off > 8 || sans.length >= 40) { if (!/^(O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?)[+#]?$/.test(t)) return null; sans.push(t); continue; }
+    let m; try { m = c.move(t); } catch { return null; }
+    sans.push(m.san); const o = book.get(key(m.after)); off = o ? 0 : off + 1;
+    if (o?.[1]) { own[m.color] = finer(own[m.color], o); last = finer(last, o); }
   }
   if (!sans.length) return null;
   const res = h.Result && h.Result !== '*' ? h.Result : end || '*';

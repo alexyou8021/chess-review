@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Free chess game review</title>
+<meta property="og:title" content="Chess game review"><meta property="og:description" content="Step through the game with accuracy scores, move ratings and better moves."><meta property="og:type" content="website">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>/* Chess pieces by Colin M.L. Burnett (cburnett), GPLv2+/BSD */
 .wp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
@@ -37,7 +38,7 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 nav{display:flex;gap:4px}nav button{background:none;color:#cfd9fb;border-radius:10px 10px 0 0}nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 main{padding-block:20px 48px}
 #rev{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-@media(min-width:860px) and (min-height:501px){#c-moves,#c-acc,.shh button{display:none}.ctl #c-flip,.ctl #c-key{grid-column:span 10}#rev{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:32px}}
+@media(min-width:860px) and (min-height:501px){#c-moves,#c-acc,.shh button{display:none}#rev{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:32px}}
 .pl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;align-items:baseline}.pl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bw{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px}
 #bar{background:#26304f;border-radius:4px;overflow:hidden;position:relative;border:1px solid var(--line)}#bar i{position:absolute;inset-inline:0;bottom:0;background:#fff;transition:height .25s}#bar.f i{bottom:auto;top:0}
@@ -49,7 +50,7 @@ main{padding-block:20px 48px}
 #bd svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .bdg{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;font-size:13px;width:24px;height:24px;flex:none;line-height:1}
 #bd .bdg{position:absolute;z-index:3;right:-6%;top:-6%;width:44%;height:44%;font-size:clamp(11px,2.6vw,15px);box-shadow:0 1px 3px #0006}
-.ctl{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));column-gap:0;row-gap:6px;margin:10px -3px 0}.ctl button{grid-column:span 5;margin-inline:3px}.ctl.ai button:nth-child(-n+5){grid-column:span 4}.ctl button{padding:4px;font-size:15px}
+.ctl{display:grid;gap:6px;margin-top:10px}.cr{display:flex;gap:6px}.ctl button{flex:1 1 0;padding:4px;font-size:15px}.c2 button{flex:1 1 auto;white-space:nowrap}
 .say{background:var(--soft);border-radius:12px;padding:14px;display:flex;gap:12px}.say b{font-size:17px}.say button{background:var(--bg);margin-top:8px}
 .side{display:grid;gap:18px;align-content:start}
 .op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}.op div{padding:12px}.op div+div{background:#26304f;color:#fff}.op span{font-size:14px;display:block;opacity:.8}.op b{display:block;line-height:1.25}
@@ -89,7 +90,7 @@ main{padding-block:20px 48px}
 <div class="pl"><b id="ptop"></b><span id="atop"></span></div>
 <div class="bx"><div class="bw"><div id="bar"><i></i><span></span></div><div id="bd" aria-label="Chess board"></div></div></div>
 <div class="pl"><b id="pbot"></b><span id="abot"></span></div>
-<div class="ctl"><button id="c-first" aria-label="First position">⏮&#xFE0E;</button><button id="c-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="c-next" aria-label="Next move">▶&#xFE0E;</button><button id="c-last" aria-label="Last position">⏭&#xFE0E;</button><button id="c-ai" class="go" hidden>Ask AI</button><button id="c-flip">Flip</button><button id="c-key" >Key move</button><button id="c-moves">Moves</button><button id="c-acc">Accuracy</button></div>
+<div class="ctl"><div class="cr"><button id="c-first" aria-label="First position">⏮&#xFE0E;</button><button id="c-prev" aria-label="Previous move">◀&#xFE0E;</button><button id="c-next" aria-label="Next move">▶&#xFE0E;</button><button id="c-last" aria-label="Last position">⏭&#xFE0E;</button><button id="c-ai" class="go" hidden>Ask AI</button></div><div class="cr c2"><button id="c-flip">Flip</button><button id="c-key">Key move</button><button id="c-moves">Moves</button><button id="c-acc">Accuracy</button><button id="c-share">Share</button></div></div>
 </div><div class="side"><div class="say" id="say" aria-live="polite"></div>
 <div id="runhere"><div id="runbox"><div class="run"><select id="lvl" aria-label="Review depth"><option value="80000">Quick review</option><option value="250000">Standard review</option><option value="1000000">Deep review</option></select><button class="go" id="run">Review game</button></div></div></div>
 <div id="prog" hidden><p id="progt" class="mute"></p><div class="pg"><i></i></div></div>
@@ -178,14 +179,14 @@ function peg$subclass(child, parent) {
   C.prototype = parent.prototype;
   child.prototype = new C();
 }
-function peg$SyntaxError(message, expected, found, location) {
+function peg$SyntaxError(message, expected, found, location2) {
   var self = Error.call(this, message);
   if (Object.setPrototypeOf) {
     Object.setPrototypeOf(self, peg$SyntaxError.prototype);
   }
   self.expected = expected;
   self.found = found;
-  self.location = location;
+  self.location = location2;
   self.name = "SyntaxError";
   return self;
 }
@@ -484,12 +485,12 @@ function peg$parse(input, options) {
     }
     peg$maxFailExpected.push(expected);
   }
-  function peg$buildStructuredError(expected, found, location) {
+  function peg$buildStructuredError(expected, found, location2) {
     return new peg$SyntaxError(
       peg$SyntaxError.buildMessage(expected, found),
       expected,
       found,
-      location
+      location2
     );
   }
   function peg$parsepgn() {
@@ -2765,7 +2766,7 @@ var Chess = class {
       return moves.map((move) => this._moveToSan(move, moves));
     }
   }
-  _moves({ legal = true, piece = void 0, square = void 0 } = {}) {
+  _moves({ legal: legal2 = true, piece = void 0, square = void 0 } = {}) {
     const forSquare = square ? square.toLowerCase() : void 0;
     const forPiece = piece?.toLowerCase();
     const moves = [];
@@ -2855,7 +2856,7 @@ var Chess = class {
         }
       }
     }
-    if (!legal || this._kings[us] === -1) {
+    if (!legal2 || this._kings[us] === -1) {
       return moves;
     }
     const legalMoves = [];
@@ -3721,7 +3722,7 @@ function rate(hist2, a, book2) {
   let inBook = true;
   hist2.forEach((m, i) => {
     const [s0, best, second] = a[i], s1 = a[i + 1][0], side2 = m.color === "w" ? 1 : -1, W = (s) => side2 > 0 ? win(s) : 100 - win(s);
-    const uci = m.from + m.to + (m.promotion || ""), hit = uci === best;
+    const uci2 = m.from + m.to + (m.promotion || ""), hit = uci2 === best;
     const before = W(s0), after = W(s1), loss = hit ? 0 : Math.max(0, before - after), was = out[i - 1];
     inBook &&= book2.has(key(m.after));
     const gap = second == null ? 0 : before - W(second), retake = i && hist2[i - 1].to === m.to && m.captured;
@@ -3783,20 +3784,26 @@ function read({ h, t }, book2) {
   const toks = s.replace(/(^|\s)(1-0|0-1|1\/2-1\/2|\*)(?=\s|$)/g, " ").replace(/\$\d+/g, " ").replace(/\d+\.+/g, " ").split(/\s+/).filter((x) => x && !/^[!?.…]+$/.test(x));
   const c = new Chess(h.FEN || START), sans2 = [], own = { w: null, b: null };
   let last = null;
+  let off = 0;
   for (const x of toks) {
+    const t2 = x.replace(/[!?]+$/, "").replace(/0-0-0/, "O-O-O").replace(/0-0/, "O-O");
+    if (h.FEN || off > 8 || sans2.length >= 40) {
+      if (!/^(O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?)[+#]?$/.test(t2)) return null;
+      sans2.push(t2);
+      continue;
+    }
     let m;
     try {
-      m = c.move(x.replace(/[!?]+$/, "").replace(/0/g, "O").replace(/=O/, "=0"));
+      m = c.move(t2);
     } catch {
       return null;
     }
     sans2.push(m.san);
-    if (!h.FEN && sans2.length <= 40) {
-      const o = book2.get(key(m.after));
-      if (o?.[1]) {
-        own[m.color] = finer(own[m.color], o);
-        last = finer(last, o);
-      }
+    const o = book2.get(key(m.after));
+    off = o ? 0 : off + 1;
+    if (o?.[1]) {
+      own[m.color] = finer(own[m.color], o);
+      last = finer(last, o);
     }
   }
   if (!sans2.length) return null;
@@ -3948,6 +3955,68 @@ ${question}` }] }];
   }
 }
 
+// src/share.js
+var VERSION = 1;
+var NONE = -32768;
+var uci = (m) => m.from + m.to + (m.promotion || "");
+var legal = (c) => c.moves({ verbose: true }).map(uci).sort();
+var pack = (s) => s == null ? NONE : isMate(s) ? Math.sign(s) * (32e3 - (1e5 - Math.abs(s))) : Math.max(-2e4, Math.min(2e4, s));
+var unpack = (v) => v === NONE ? null : Math.abs(v) > 31e3 ? Math.sign(v) * (1e5 - (32e3 - Math.abs(v))) : v;
+function encode(g, hist2, book2, ply2, side2) {
+  const head = new TextEncoder().encode(JSON.stringify([g.w, g.b, g.we || "", g.be || "", g.res, g.date, g.link || "", g.fen || ""])), out = [VERSION, side2 === "b" ? 1 : 0, ply2 >> 8, ply2 & 255, head.length >> 8, head.length & 255, ...head, hist2.length >> 8, hist2.length & 255];
+  const put = (s) => {
+    const v = pack(s) & 65535;
+    out.push(v >> 8, v & 255);
+  }, rated2 = rate(hist2, g.a, book2).moves, c = new Chess(g.fen);
+  g.a.forEach(([s, best, second, pv], i) => {
+    put(s);
+    put(second);
+    const k = rated2[i]?.k, line2 = best ? (pv || best).split(" ").slice(0, ["inaccuracy", "mistake", "miss", "blunder"].includes(k) ? 6 : 1) : [], t = new Chess(c.fen()), ix = [];
+    for (const u of line2) {
+      const n = legal(t).indexOf(u);
+      if (n < 0) break;
+      ix.push(n);
+      t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    }
+    out.push(ix.length, ...ix);
+    if (hist2[i]) {
+      out.push(legal(c).indexOf(uci(hist2[i])));
+      c.move(hist2[i].san);
+    }
+  });
+  let b = "";
+  for (const x of out) b += String.fromCharCode(x);
+  return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decode(text, book2) {
+  const d = Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c2) => c2.charCodeAt(0));
+  let p = 0;
+  const byte = () => {
+    if (p >= d.length) throw Error("link cut short");
+    return d[p++];
+  }, two = () => byte() << 8 | byte(), score2 = () => {
+    const v = two();
+    return unpack(v > 32767 ? v - 65536 : v);
+  };
+  if (byte() !== VERSION) throw Error("unknown version");
+  const pov = byte() ? "b" : "w", ply2 = two(), len = two(), [w, b, we, be, res, date, link, fen] = JSON.parse(new TextDecoder().decode(d.slice(p, p += len))).map(String), n = two();
+  const c = new Chess(fen || void 0), sans2 = [], a = [], play = (t, i) => {
+    const u = legal(t)[i];
+    if (!u) throw Error("bad move");
+    return [u, t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san];
+  };
+  for (let i = 0; i <= n; i++) {
+    const s = score2(), second = score2(), t = new Chess(c.fen()), pv = [];
+    if (s == null) throw Error("bad score");
+    for (let k = byte(); k > 0; k--) pv.push(play(t, byte())[0]);
+    a.push([s, pv[0] || "", second, pv.join(" ")]);
+    if (i < n) sans2.push(play(c, byte())[1]);
+  }
+  const g = read({ h: { White: w, Black: b, WhiteElo: we, BlackElo: be, Result: res, Date: date, Link: link, ...fen ? { FEN: fen } : {} }, t: sans2.join(" ") }, book2);
+  if (!g) throw Error("bad game");
+  return Object.assign(g, { a, shared: true, pov, ply: ply2 });
+}
+
 // src/app.js
 var $ = (i) => document.getElementById(i);
 var esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`);
@@ -3975,6 +4044,7 @@ var sample = false;
 var view;
 var cur = null;
 var limit = PAGE;
+var started = false;
 var hist = [];
 var fens = [];
 var ply = 0;
@@ -4072,7 +4142,7 @@ async function add(text, id) {
   const parts = split(text), have = new Map(all.map((g) => [g.id, g])), fresh = [];
   let n = 0;
   for (let i = 0; i < parts.length; i++) {
-    if (i % 15 === 14) await new Promise((r) => setTimeout(r));
+    if (i % 30 === 29) await new Promise((r) => setTimeout(r));
     let g = null;
     try {
       g = read(parts[i], book);
@@ -4109,7 +4179,7 @@ function showPlayer() {
   }
   sample = false;
   games = all.filter((g) => g.own.includes(idOf(player)));
-  if (!games.includes(cur)) {
+  if (!games.includes(cur) && !cur?.shared) {
     if (busy) halt();
     closeChat();
     cur = null;
@@ -4168,7 +4238,7 @@ async function get(url, headers) {
   } catch {
     throw Error("Could not reach the chess site. Check your connection and try again.");
   }
-  if (r.status === 404) throw Error("No player with that username was found.");
+  if (r.status === 404) throw Object.assign(Error("No player with that username was found."), { none: true });
   if (r.status === 429) throw Error("The chess site is busy. Wait a minute and try again.");
   if (!r.ok) throw Error(`The chess site answered with an error (${r.status}).`);
   return r;
@@ -4192,19 +4262,36 @@ async function sync(older) {
   try {
     say("Checking for new games…");
     if (site === "chess") {
-      const base = `https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/`, months = (await (await get(base + "archives")).json()).archives.map((x) => x.split("/").slice(-2).join("/")).filter((x) => /^\d{4}\/\d\d$/.test(x)).sort();
+      const base = `https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/`;
+      let want;
+      if (st.to && !older) {
+        want = [];
+        const now = /* @__PURE__ */ new Date(), end = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+        let [y, m] = st.to.split("/").map(Number);
+        for (let k = ""; want.length < 24 && (k = `${y}/${String(m).padStart(2, "0")}`) <= end; m === 12 ? (y++, m = 1) : m++) want.push(k);
+        if (!want.length) want.push(st.to);
+      } else {
+        const months = (await (await get(base + "archives")).json()).archives.map((x) => x.split("/").slice(-2).join("/")).filter((x) => /^\d{4}\/\d\d$/.test(x)).sort();
+        want = older ? months.filter((m) => m < st.from).slice(-3) : months.slice(-3);
+        st.more = months.some((m) => m < (want[0] || st.from));
+      }
       if (!known) usePlayer(who);
-      const want = older ? months.filter((m) => m < st.from).slice(-3) : st.to ? months.filter((m) => m >= st.to) : months.slice(-3);
-      for (const m of want.reverse()) {
-        say(`Loading ${m.replace("/", "-")}…`);
-        const g = (await (await get(base + m)).json()).games.filter((x) => x.pgn && x.rules === "chess");
-        n += await add(g.map((x) => x.pgn).join("\n\n"), id);
+      const seen = new Set(all.filter((g) => g.own.includes(id)).map((g) => g.link));
+      for (const m of [...want].reverse()) {
+        if (!older) say(`Loading ${m.replace("/", "-")}…`);
+        let g;
+        try {
+          g = (await (await get(base + m)).json()).games;
+        } catch (e) {
+          if (e.none && st.to) continue;
+          throw e;
+        }
+        n += await add(g.filter((x) => x.pgn && x.rules === "chess" && !seen.has(x.url)).map((x) => x.pgn).join("\n\n"), id);
       }
       if (want.length) {
         st.from = [st.from, ...want].filter(Boolean).sort()[0];
         st.to = [st.to, ...want].filter(Boolean).sort().at(-1);
       }
-      st.more = months.some((m) => m < st.from);
     } else {
       const q = new URLSearchParams({ max: 200 }), t0 = Date.now();
       if (older && st.first) q.set("until", st.first - 1);
@@ -4270,10 +4357,9 @@ $("sl").onclick = (e) => {
     }
   }, 3e3);
 };
-function autoStart() {
+function autoStart(quiet) {
   drawAccounts();
   $("c-ai").hidden = false;
-  document.querySelector(".ctl").classList.add("ai");
   $("auto").hidden = false;
   const a = player;
   if (a) usePlayer(a);
@@ -4282,7 +4368,7 @@ function autoStart() {
   $("su").onkeydown = (e) => {
     if (e.key === "Enter") sync();
   };
-  if (a) sync();
+  if (a && !quiet) sync();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && player && Date.now() - lastSync > 12e4) {
       usePlayer(player);
@@ -4355,14 +4441,15 @@ function open(g, at) {
   rated = g.a ? rate(hist, g.a, book) : null;
   ply = Math.min(at ?? 0, hist.length);
   line = sel = null;
-  flip = mine(g) === "b";
+  flip = (mine(g) || g.pov) === "b";
+  if (started && !g.shared && location.hash.startsWith("#r=")) window.history.replaceState(null, "", location.pathname + location.search);
   if (view === "review") draw();
 }
 var position = () => line ? line.fens[line.i] : fens[ply];
 var scoreNow = () => line ? line.sc[line.i] : cur.a?.[ply]?.[0];
-var uciSan = (fen, uci) => {
+var uciSan = (fen, uci2) => {
   try {
-    return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    return new Chess(fen).move({ from: uci2.slice(0, 2), to: uci2.slice(2, 4), promotion: uci2[4] });
   } catch {
     return null;
   }
@@ -4403,6 +4490,7 @@ function coach() {
     const s = line.sc[line.i], b = line.best[line.i], m2 = b && uciSan(position(), b);
     return `<div><b>${line.i ? esc(line.mv.slice(0, line.i).map((x) => x.san).join(" ")) : "Trying other moves"}</b><p>${s == null ? "Checking this position…" : `Evaluation ${show(s)}.${m2 ? ` Best here is ${esc(m2.san)}.` : ""}`} Tap a piece to try a move.</p><button data-a="back">Back to game</button></div>`;
   }
+  if (!ply && cur.shared) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>Someone shared this review with you. Tap ▶︎ to step through it, or Key move for the turning points.</p></div>`;
   if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? "Step through the game, or tap Key move to jump to the turning points." : "Tap Review game to rate every move. You can also tap pieces to try your own moves."}</p></div>`;
   const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === "w" ? ". " : "… "), o = book.get(key(m.after));
   if (!rated) return `<div><b>${num}${esc(m.san)}</b><p>${o?.[2] ? esc(o[2]) : "Not reviewed yet."}</p></div>`;
@@ -4435,7 +4523,7 @@ function graph() {
 function draw() {
   const g = cur, pl = (c) => [c === "w" ? g.w : g.b, c === "w" ? g.we : g.be], ac = rated?.acc || [];
   board();
-  $("smp").hidden = !sample;
+  $("smp").hidden = !sample || !!cur.shared;
   chatTitle();
   for (const [id, c] of [["top", flip ? "w" : "b"], ["bot", flip ? "b" : "w"]]) {
     const [n, e] = pl(c), v = ac[c === "w" ? 0 : 1];
@@ -4451,7 +4539,7 @@ function draw() {
   $("say").innerHTML = coach();
   $(g.a ? "again" : "runhere").append($("runbox"));
   $("rev").classList.toggle("un", !g.a);
-  $("c-key").disabled = !rated;
+  $("c-key").disabled = $("c-share").disabled = !rated;
   $("runbox").hidden = !!busy;
   $("run").textContent = g.a ? "Review again" : "Review game";
   $("op").innerHTML = `<div><span>White played</span><b>${esc(g.ow || "No named opening")}</b></div><div><span>Black played</span><b>${esc(g.ob || "No named opening")}</b></div>`;
@@ -4536,6 +4624,50 @@ $("gr").onclick = (e) => {
   const r = $("gr").getBoundingClientRect();
   to(Math.round((e.clientX - r.left) / r.width * hist.length));
 };
+$("c-share").onclick = async () => {
+  const at = line ? line.at : ply, url = location.href.split("#")[0] + "#r=" + encode(cur, hist, book, at, flip ? "b" : "w"), title = `${cur.w} vs ${cur.b}: chess review`, done = (t) => {
+    $("c-share").textContent = t;
+    setTimeout(() => {
+      $("c-share").textContent = "Share";
+    }, 2e3);
+  };
+  if (navigator.share && matchMedia("(pointer:coarse)").matches) {
+    try {
+      await navigator.share({ title, url });
+      return;
+    } catch (e) {
+      if (e.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    done("Copied");
+  } catch {
+    prompt("Copy this link:", url);
+  }
+};
+function openShared() {
+  if (!location.hash.startsWith("#r=")) return false;
+  try {
+    const g = decode(location.hash.slice(3), book);
+    open(g, g.ply);
+    go("review");
+    return true;
+  } catch (e) {
+    console.warn(e);
+    window.history.replaceState(null, "", location.pathname + location.search);
+    return "bad";
+  }
+}
+var badLink = () => {
+  go("games");
+  $("sm").className = "err";
+  $("sm").textContent = "That review link is broken or was cut short. Ask for it again.";
+};
+addEventListener("hashchange", async () => {
+  await ready;
+  if (openShared() === "bad") badLink();
+});
 function startLine(at) {
   line = { at, fens: [fens[at]], mv: [], sc: [cur.a?.[at]?.[0]], best: [cur.a?.[at]?.[1]], i: 0 };
 }
@@ -4922,7 +5054,10 @@ async function start(d = {}) {
 }
 var begin = async (d) => {
   await start(d);
-  if (window.STANDALONE) autoStart();
+  const got = openShared();
+  started = true;
+  if (window.STANDALONE) autoStart(got === "bad");
+  if (got === "bad") badLink();
 };
 hot?.ready ? hot.ready(begin) : begin(hot?.data ?? {});
 /**

@@ -3,6 +3,7 @@ import { analyse, clearQueue } from './engine.js';
 import { KINDS, rate, win, show, isMate, key } from './review.js';
 import { split, read } from './pgn.js';
 import { ask, testKey, sans } from './chat.js';
+import { encode, decode } from './share.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const badge = k => `<span class="bdg" style="background:var(--${k})">${KINDS[k][1]}</span>`;
@@ -10,7 +11,7 @@ const PAGE = 10; let full = '';
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('cgr-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('cgr-' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 // all: every saved game. games: the ones on show, for the current player (or the samples).
 let book = new Map(), all = [], games = [], sample = false, view, cur = null, limit = PAGE;
-let hist = [], fens = [], ply = 0, flip = false, rated = null, line = null, sel = null, busy = null, stop = false;
+let started = false, hist = [], fens = [], ply = 0, flip = false, rated = null, line = null, sel = null, busy = null, stop = false;
 
 const save = () => { if (!store.set('games', all)) $('gs').textContent = full = 'This browser is out of storage, so new games and reviews will be lost when you close the page.'; };
 // You are the current player: one saved username at a time. g.own lists the accounts a game belongs to.
@@ -59,7 +60,7 @@ $('q').oninput = () => { limit = PAGE; drawGames(); };
 async function add(text, id) {
   await ready; const parts = split(text), have = new Map(all.map(g => [g.id, g])), fresh = []; let n = 0;
   for (let i = 0; i < parts.length; i++) {
-    if (i % 15 === 14) await new Promise(r => setTimeout(r));
+    if (i % 30 === 29) await new Promise(r => setTimeout(r));
     let g = null; try { g = read(parts[i], book); } catch { }
     if (!g) continue; const old = have.get(g.id);
     if (old) { if (!old.own.includes(id)) { old.own.push(id); n++; } continue; }
@@ -72,7 +73,7 @@ async function add(text, id) {
 function showPlayer() {
   if (!player) { limit = PAGE; return loadSample().then(() => { picked = null; go('games'); }); }
   sample = false; games = all.filter(g => g.own.includes(idOf(player)));
-  if (!games.includes(cur)) { if (busy) halt(); closeChat(); cur = null; if (games.length) open(games[0]); if (view === 'review') go('games'); }
+  if (!games.includes(cur) && !cur?.shared) { if (busy) halt(); closeChat(); cur = null; if (games.length) open(games[0]); if (view === 'review') go('games'); }
   if (view === 'games') drawGames(); if (view === 'openings') drawOpenings();
 }
 function usePlayer(a) {
@@ -91,7 +92,7 @@ function forget(a) {
 let syncing = false, again = false, lastSync = 0;
 async function get(url, headers) {
   let r; try { r = await fetch(url, { headers }); } catch { throw Error('Could not reach the chess site. Check your connection and try again.'); }
-  if (r.status === 404) throw Error('No player with that username was found.');
+  if (r.status === 404) throw Object.assign(Error('No player with that username was found.'), { none: true });
   if (r.status === 429) throw Error('The chess site is busy. Wait a minute and try again.');
   if (!r.ok) throw Error(`The chess site answered with an error (${r.status}).`);
   return r;
@@ -103,15 +104,21 @@ async function sync(older) {
   try {
     say('Checking for new games…');
     if (site === 'chess') {
-      const base = `https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/`, months = (await (await get(base + 'archives')).json()).archives.map(x => x.split('/').slice(-2).join('/')).filter(x => /^\d{4}\/\d\d$/.test(x)).sort();
+      const base = `https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/`; let want;
+      if (st.to && !older) { // Known player: go straight to the months since the last check instead of asking for the list first.
+        want = []; const now = new Date(), end = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}`; let [y, m] = st.to.split('/').map(Number);
+        for (let k = ''; want.length < 24 && (k = `${y}/${String(m).padStart(2, '0')}`) <= end; m === 12 ? (y++, m = 1) : m++) want.push(k); if (!want.length) want.push(st.to);
+      } else {
+        const months = (await (await get(base + 'archives')).json()).archives.map(x => x.split('/').slice(-2).join('/')).filter(x => /^\d{4}\/\d\d$/.test(x)).sort();
+        want = older ? months.filter(m => m < st.from).slice(-3) : months.slice(-3); st.more = months.some(m => m < (want[0] || st.from));
+      }
       if (!known) usePlayer(who);
-      const want = older ? months.filter(m => m < st.from).slice(-3) : st.to ? months.filter(m => m >= st.to) : months.slice(-3);
-      for (const m of want.reverse()) {
-        say(`Loading ${m.replace('/', '-')}…`); const g = (await (await get(base + m)).json()).games.filter(x => x.pgn && x.rules === 'chess');
-        n += await add(g.map(x => x.pgn).join('\n\n'), id);
+      const seen = new Set(all.filter(g => g.own.includes(id)).map(g => g.link)); // no need to read these again
+      for (const m of [...want].reverse()) { // one at a time: chess.com turns away parallel requests
+        if (!older) say(`Loading ${m.replace('/', '-')}…`); let g; try { g = (await (await get(base + m)).json()).games; } catch (e) { if (e.none && st.to) continue; throw e; }
+        n += await add(g.filter(x => x.pgn && x.rules === 'chess' && !seen.has(x.url)).map(x => x.pgn).join('\n\n'), id);
       }
       if (want.length) { st.from = [st.from, ...want].filter(Boolean).sort()[0]; st.to = [st.to, ...want].filter(Boolean).sort().at(-1); }
-      st.more = months.some(m => m < st.from);
     } else {
       const q = new URLSearchParams({ max: 200 }), t0 = Date.now(); if (older && st.first) q.set('until', st.first - 1); else if (st.last) { q.set('since', st.last); q.set('max', 1000); }
       const t = await (await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { Accept: 'application/x-chess-pgn' })).text(); if (!known) usePlayer(who); n = await add(t, id);
@@ -138,11 +145,11 @@ $('sl').onclick = e => {
   if (b.dataset.use) { asking = null; usePlayer(a); sync(); return; }
   if (same(a, asking)) { asking = null; return forget(a); } asking = a; drawAccounts(); setTimeout(() => { if (asking === a) { asking = null; drawAccounts(); } }, 3000);
 };
-function autoStart() {
-  drawAccounts(); $('c-ai').hidden = false; document.querySelector('.ctl').classList.add('ai');
+function autoStart(quiet) {
+  drawAccounts(); $('c-ai').hidden = false;
   $('auto').hidden = false; const a = player; if (a) usePlayer(a);
   $('sb').onclick = () => sync(); $('so').onclick = () => sync(true); $('su').onkeydown = e => { if (e.key === 'Enter') sync(); };
-  if (a) sync(); document.addEventListener('visibilitychange', () => { if (!document.hidden && player && Date.now() - lastSync > 12e4) { usePlayer(player); sync(); } });
+  if (a && !quiet) sync(); document.addEventListener('visibilitychange', () => { if (!document.hidden && player && Date.now() - lastSync > 12e4) { usePlayer(player); sync(); } });
 }
 
 /* ---------- openings ---------- */
@@ -171,7 +178,7 @@ $('om').onclick = () => { shown += PAGE; drawOpenings(); };
 function history(g) { const c = new Chess(g.fen); return g.s.split(' ').map(s => c.move(s)); }
 function open(g, at) {
   cur = g; hist = history(g); fens = [hist[0].before, ...hist.map(m => m.after)]; rated = g.a ? rate(hist, g.a, book) : null;
-  ply = Math.min(at ?? 0, hist.length); line = sel = null; flip = mine(g) === 'b'; if (view === 'review') draw();
+  ply = Math.min(at ?? 0, hist.length); line = sel = null; flip = (mine(g) || g.pov) === 'b'; if (started && !g.shared && location.hash.startsWith('#r=')) window.history.replaceState(null, '', location.pathname + location.search); if (view === 'review') draw();
 }
 const position = () => line ? line.fens[line.i] : fens[ply];
 const scoreNow = () => line ? line.sc[line.i] : cur.a?.[ply]?.[0];
@@ -196,6 +203,7 @@ function coach() {
     const s = line.sc[line.i], b = line.best[line.i], m = b && uciSan(position(), b);
     return `<div><b>${line.i ? esc(line.mv.slice(0, line.i).map(x => x.san).join(' ')) : 'Trying other moves'}</b><p>${s == null ? 'Checking this position…' : `Evaluation ${show(s)}.${m ? ` Best here is ${esc(m.san)}.` : ''}`} Tap a piece to try a move.</p><button data-a="back">Back to game</button></div>`;
   }
+  if (!ply && cur.shared) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>Someone shared this review with you. Tap ▶\uFE0E to step through it, or Key move for the turning points.</p></div>`;
   if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? 'Step through the game, or tap Key move to jump to the turning points.' : 'Tap Review game to rate every move. You can also tap pieces to try your own moves.'}</p></div>`;
   const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === 'w' ? '. ' : '… '), o = book.get(key(m.after));
   if (!rated) return `<div><b>${num}${esc(m.san)}</b><p>${o?.[2] ? esc(o[2]) : 'Not reviewed yet.'}</p></div>`;
@@ -222,12 +230,12 @@ function graph() {
 }
 function draw() {
   const g = cur, pl = c => [(c === 'w' ? g.w : g.b), (c === 'w' ? g.we : g.be)], ac = rated?.acc || [];
-  board(); $('smp').hidden = !sample; chatTitle();
+  board(); $('smp').hidden = !sample || !!cur.shared; chatTitle();
   for (const [id, c] of [['top', flip ? 'w' : 'b'], ['bot', flip ? 'b' : 'w']]) { const [n, e] = pl(c), v = ac[c === 'w' ? 0 : 1]; $('p' + id).textContent = n + (e ? ` (${e})` : ''); $('a' + id).textContent = v != null ? `${v} accuracy` : ''; }
   const s = scoreNow(), end = new Chess(position()), pct = s == null ? 50 : win(s); $('bar').className = flip ? 'f' : ''; $('bar').firstChild.style.height = pct + '%';
   const lab = $('bar').lastChild, wh = (s ?? 0) >= 0; lab.textContent = s == null ? '' : end.isCheckmate() ? '#' : isMate(s) ? show(s) : (Math.abs(s) / 100).toFixed(Math.abs(s) >= 1000 ? 0 : 1); lab.style.cssText = `${wh !== flip ? 'bottom' : 'top'}:0;color:${wh ? '#0f1a3d' : '#fff'}`;
   $('say').innerHTML = coach();
-  $(g.a ? 'again' : 'runhere').append($('runbox')); $('rev').classList.toggle('un', !g.a); $('c-key').disabled = !rated; $('runbox').hidden = !!busy; $('run').textContent = g.a ? 'Review again' : 'Review game';
+  $(g.a ? 'again' : 'runhere').append($('runbox')); $('rev').classList.toggle('un', !g.a); $('c-key').disabled = $('c-share').disabled = !rated; $('runbox').hidden = !!busy; $('run').textContent = g.a ? 'Review again' : 'Review game';
   $('op').innerHTML = `<div><span>White played</span><b>${esc(g.ow || 'No named opening')}</b></div><div><span>Black played</span><b>${esc(g.ob || 'No named opening')}</b></div>`;
   graph();
   const off = hist[0].color === 'b' ? 1 : 0; let h = '';
@@ -246,6 +254,19 @@ addEventListener('keydown', e => { if (view !== 'review' || /INPUT|TEXTAREA|SELE
 $('mv').onclick = e => { const b = e.target.closest('[data-p]'); if (b) to(+b.dataset.p); };
 $('acc').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const ks = rated.moves.map((m, i) => m.k === b.dataset.k && hist[i].color === b.dataset.c ? i + 1 : 0).filter(Boolean); if (ks.length) to(ks.find(p => p > ply) ?? ks[0]); };
 $('gr').onclick = e => { const r = $('gr').getBoundingClientRect(); to(Math.round((e.clientX - r.left) / r.width * hist.length)); };
+
+/* sharing */
+$('c-share').onclick = async () => {
+  const at = line ? line.at : ply, url = location.href.split('#')[0] + '#r=' + encode(cur, hist, book, at, flip ? 'b' : 'w'), title = `${cur.w} vs ${cur.b}: chess review`, done = t => { $('c-share').textContent = t; setTimeout(() => { $('c-share').textContent = 'Share'; }, 2000); };
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); done('Copied'); } catch { prompt('Copy this link:', url); }
+};
+function openShared() {
+  if (!location.hash.startsWith('#r=')) return false;
+  try { const g = decode(location.hash.slice(3), book); open(g, g.ply); go('review'); return true; } catch (e) { console.warn(e); window.history.replaceState(null, '', location.pathname + location.search); return 'bad'; }
+}
+const badLink = () => { go('games'); $('sm').className = 'err'; $('sm').textContent = 'That review link is broken or was cut short. Ask for it again.'; };
+addEventListener('hashchange', async () => { await ready; if (openShared() === 'bad') badLink(); });
 
 /* trying other moves */
 function startLine(at) { line = { at, fens: [fens[at]], mv: [], sc: [cur.a?.[at]?.[0]], best: [cur.a?.[at]?.[1]], i: 0 }; }
@@ -371,5 +392,5 @@ async function start(d = {}) {
   if (player && all.length) { games = all.filter(g => g.own.includes(idOf(player))); if (games.length) open(games.find(g => g.id === d?.id) || games[0], d?.ply); go(cur ? d?.view || 'games' : 'games'); }
   else { await loadSample(); go(d?.view || 'games'); }
 }
-const begin = async d => { await start(d); if (window.STANDALONE) autoStart(); };
+const begin = async d => { await start(d); const got = openShared(); started = true; if (window.STANDALONE) autoStart(got === 'bad'); if (got === 'bad') badLink(); };
 hot?.ready ? hot.ready(begin) : begin(hot?.data ?? {});
