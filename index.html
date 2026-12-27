@@ -4139,7 +4139,7 @@ $("q").oninput = () => {
 };
 async function add(text, id) {
   await ready;
-  const parts = split(text), have = new Map(all.map((g) => [g.id, g])), fresh = [];
+  const parts = split(text), have = new Map(all.map((g) => [g.id, g])), fresh2 = [];
   let n = 0;
   for (let i = 0; i < parts.length; i++) {
     if (i % 30 === 29) await new Promise((r) => setTimeout(r));
@@ -4159,11 +4159,11 @@ async function add(text, id) {
     }
     g.own = [id];
     have.set(g.id, g);
-    fresh.push(g);
+    fresh2.push(g);
     n++;
   }
   if (n) {
-    all = fresh.concat(all).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    all = fresh2.concat(all).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
     save();
     showPlayer();
   }
@@ -4243,6 +4243,10 @@ async function get(url, headers) {
   if (!r.ok) throw Error(`The chess site answered with an error (${r.status}).`);
   return r;
 }
+var fresh = (m) => {
+  const d = /* @__PURE__ */ new Date();
+  return m === `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}` ? "?t=" + Math.floor(d / 15e3) : "";
+};
 async function sync(older) {
   const u = $("su").value.trim(), site = $("ss").value;
   if (!u) return;
@@ -4281,7 +4285,7 @@ async function sync(older) {
         if (!older) say(`Loading ${m.replace("/", "-")}…`);
         let g;
         try {
-          g = (await (await get(base + m)).json()).games;
+          g = (await (await get(base + m + fresh(m))).json()).games;
         } catch (e) {
           if (e.none && st.to) continue;
           throw e;

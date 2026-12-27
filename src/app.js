@@ -97,6 +97,9 @@ async function get(url, headers) {
   if (!r.ok) throw Error(`The chess site answered with an error (${r.status}).`);
   return r;
 }
+// chess.com's delivery network can hand out a copy of the current month that is minutes old, hiding a game just finished.
+// A time in the address asks for the current one; it changes every 15 seconds, so quick repeats still share an answer.
+const fresh = m => { const d = new Date(); return m === `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}` ? '?t=' + Math.floor(d / 15000) : ''; };
 async function sync(older) {
   const u = $('su').value.trim(), site = $('ss').value; if (!u) return; if (syncing) { again = !older; return; }
   const known = accounts().find(a => same(a, { site, u })), who = known || { site, u }, id = idOf(who), st = store.get('sync', {})[id] || {}, say = (t, bad) => { $('sm').textContent = t; $('sm').className = bad ? 'err' : ''; };
@@ -115,7 +118,7 @@ async function sync(older) {
       if (!known) usePlayer(who);
       const seen = new Set(all.filter(g => g.own.includes(id)).map(g => g.link)); // no need to read these again
       for (const m of [...want].reverse()) { // one at a time: chess.com turns away parallel requests
-        if (!older) say(`Loading ${m.replace('/', '-')}…`); let g; try { g = (await (await get(base + m)).json()).games; } catch (e) { if (e.none && st.to) continue; throw e; }
+        if (!older) say(`Loading ${m.replace('/', '-')}…`); let g; try { g = (await (await get(base + m + fresh(m))).json()).games; } catch (e) { if (e.none && st.to) continue; throw e; }
         n += await add(g.filter(x => x.pgn && x.rules === 'chess' && !seen.has(x.url)).map(x => x.pgn).join('\n\n'), id);
       }
       if (want.length) { st.from = [st.from, ...want].filter(Boolean).sort()[0]; st.to = [st.to, ...want].filter(Boolean).sort().at(-1); }
