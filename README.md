@@ -1,1 +1,22 @@
 # chess-review
+
+Free chess game review that runs in the browser: https://alexyou8021.github.io/chess-review/
+
+- Imports your games from chess.com or Lichess by username, and checks for new ones each time you open it
+- Names the opening White and Black played in every game
+- Rates each move with Stockfish and shows accuracy, better moves and an evaluation graph
+
+Games and reviews are stored only in your browser.
+
+## Changing it
+
+`index.html` is the built page. Edit the files in `src/`, then run `python3 build.py` (needs Python and Node) to rebuild it.
+
+## Credits
+
+- Engine: [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), GPLv3 (see `COPYING-stockfish.txt`)
+- Openings: [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), CC0
+- Rules: [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause
+- Pieces: Colin M.L. Burnett
+
+Not affiliated with chess.com or Lichess.
