@@ -4149,9 +4149,16 @@ var addFriend = (n) => {
   if (n && !isFriend(n)) setFriends([...friends, n]);
 };
 function drawLive() {
-  const list = sample || !player ? [] : (store.get("live", {})[idOf(player)] || []).filter((x) => !onlyFriends || isFriend(opponent(x)));
-  $("lv").innerHTML = !list.length ? "" : `<h3>In progress</h3><p class="mute">You can review these once they end.</p>` + list.map((x) => `<a class="g" href="${esc(x.link)}" target="_blank" rel="noopener"><span class="who">${esc(x.w)} vs ${esc(x.b)}</span><span class="res ${x.turn === mine(x) ? "go2" : ""}">${x.turn === mine(x) ? "Your move" : "Their move"}</span><span class="mute" style="grid-column:1/-1">${esc([x.on, pace(x.tc)].filter(Boolean).join(" · "))}</span></a>`).join("");
+  const list = sample || !player ? [] : (store.get("live", {})[idOf(player)] || []).filter((x) => (!onlyFriends || isFriend(opponent(x))) && [x.w, x.b, x.on].join(" ").toLowerCase().includes($("q").value.toLowerCase())).sort((a, b) => (b.turn === mine(b)) - (a.turn === mine(a)));
+  $("lv").innerHTML = !list.length ? "" : `<h3>In progress</h3><p class="mute">You can review these once they end.</p>` + list.slice(0, liveAll ? void 0 : 3).map((x) => `<a class="g" href="${esc(x.link)}" target="_blank" rel="noopener"><span class="who">${esc(x.w)} vs ${esc(x.b)}</span><span class="res ${x.turn === mine(x) ? "go2" : ""}">${x.turn === mine(x) ? "Your move" : "Their move"}</span><span class="mute" style="grid-column:1/-1">${esc([x.on, pace(x.tc)].filter(Boolean).join(" · "))}</span></a>`).join("") + (list.length > 3 ? `<button id="lm" style="width:100%">${liveAll ? "Show fewer" : `Show all ${list.length} in progress`}</button>` : "");
 }
+var liveAll = false;
+$("lv").onclick = (e) => {
+  if (e.target.id === "lm") {
+    liveAll = !liveAll;
+    drawLive();
+  }
+};
 function row([g, i]) {
   const o = outcome(g), r = o ? { w: "Won", x: "Lost", d: "Draw" }[o] : g.res.replace(/1\/2-1\/2/, "½–½").replace("-", "–");
   return `<button class="g" data-i="${i}"><span class="who">${esc(g.w)} vs ${esc(g.b)}</span><span class="res ${o || ""}">${esc(r)}</span>
