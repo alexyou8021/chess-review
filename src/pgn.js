@@ -11,7 +11,7 @@ export function split(text) {
   return games;
 }
 // Later names win, unless they only repeat the start of a more exact one.
-const finer = (old, now) => old?.[2].startsWith(now[2]) ? old : now;
+export const finer = (old, now) => old?.[2].startsWith(now[2]) ? old : now;
 const START = new Chess().fen();
 export function read({ h, t }, book) {
   if (h.Variant && !/^(standard|from position|chess)$/i.test(h.Variant)) return null;

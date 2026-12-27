@@ -1,7 +1,8 @@
 import { Chess } from './chess.js';
 import { analyse, clearQueue } from './engine.js';
-import { KINDS, rate, win, show, isMate, key } from './review.js';
-import { split, read } from './pgn.js';
+import { KINDS, rate, brilliancies, win, show, isMate, key } from './review.js';
+import { split, read, finer } from './pgn.js';
+import { note } from './notes.js';
 import { ask, testKey, sans } from './chat.js';
 import { encode, decode } from './share.js';
 import { connect, finish, disconnect, popularity } from './people.js';
@@ -230,6 +231,12 @@ const position = () => line ? line.fens[line.i] : fens[ply];
 const scoreNow = () => line ? line.sc[line.i] : cur.a?.[ply]?.[0];
 const uciSan = (fen, uci) => { try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); } catch { return null; } };
 
+// Brilliant moves available before move p, for the side you play. Remembered, as checking for a sound sacrifice takes a moment.
+const gems = new Map();
+function brilliantAt(p) {
+  const m = p && hist[p - 1], list = m && cur.a?.[p - 1]?.[4], me = mine(cur) || (cur.shared ? cur.pov : null); if (!list || (me && m.color !== me) || book.has(key(m.after))) return [];
+  if (!gems.has(m.before)) gems.set(m.before, brilliancies(m.before, list)); return gems.get(m.before);
+}
 function board() {
   const c = new Chess(position()), b = c.board(), last = line ? line.mv[line.i - 1] || (line.at ? hist[line.at - 1] : null) : hist[ply - 1], k = !line && ply && rated?.moves[ply - 1].k;
   const dots = sel ? new Set(c.moves({ square: sel, verbose: true }).map(m => m.to)) : new Set(); let h = '';
@@ -241,8 +248,25 @@ function board() {
   const shaft = (u, color, stop) => { const xy = s => { let x = 'abcdefgh'.indexOf(s[0]), y = 8 - s[1]; if (flip) { x = 7 - x; y = 7 - y; } return [x + .5, y + .5]; }, [x, y] = xy(u), [tx, ty] = xy(u.slice(2)), d = Math.hypot(tx - x, ty - y), a = (tx - x) / d, e = (ty - y) / d, X = tx - a * stop, Y = ty - e * stop, bx = X - a * .36, by = Y - e * .36;
     return `<g opacity=".85" fill="${color}" stroke="${color}"><path d="M${x + a * .1} ${y + e * .1}L${bx} ${by}" stroke-width=".15"/><path stroke="none" d="M${X} ${Y}L${bx - e * .22} ${by + a * .22}L${bx + e * .22} ${by - a * .22}Z"/></g>`; };
   const u = line ? line.best[line.i] : k && ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(k) ? cur.a[ply - 1][1] : null;
-  const arrow = u || last ? `<svg viewBox="0 0 8 8">${last ? shaft(last.from + last.to, '#e08a00', .2) : ''}${u ? shaft(u, '#1f9d55', 0) : ''}</svg>` : '';
+  // Blue: a brilliant move, whether you found it or missed it.
+  const gem = line ? [] : brilliantAt(ply), lastU = last && last.from + last.to + (last.promotion || ''), found = k === 'brilliant';
+  const arrow = u || last ? `<svg viewBox="0 0 8 8">${last ? shaft(last.from + last.to, found ? '#0a57ff' : '#e08a00', .2) : ''}${u && !gem.includes(u) ? shaft(u, '#1f9d55', 0) : ''}${gem.filter(x => x !== lastU).map(x => shaft(x, '#0a57ff', 0)).join('')}</svg>` : '';
   $('bd').innerHTML = h + arrow;
+}
+// The opening after move p, while the game is still in known positions. The last named position counts, so moves
+// between two named ones keep their opening. Returns { eco, name, at } or null.
+function openingAt(p) {
+  let o = null, at = 0; for (let i = 0; i < p; i++) { const x = book.get(key(hist[i].after)); if (!x) return null; if (x[1]) { const f = finer(o, x); if (f !== o) { o = f; at = i + 1; } } }
+  return o && { eco: o[1], name: o[2], at };
+}
+function openingCard(o, num, san, badgeHtml, evals, extra) {
+  const variation = o.name.includes(':'), idea = note(o.name);
+  return `${badgeHtml}<div><p class="nm"><button data-a="opening">About</button><b>${num}${esc(san)}</b> ${esc(o.name)}</p>${idea ? `<p class="${variation ? 'x' : ''}">${esc(idea)}</p>` : ''}${evals}</div>${extra}`;
+}
+function aboutOpening() {
+  const o = openingAt(ply); if (!o) return; const cut = o.name.indexOf(': ');
+  $('on').textContent = cut < 0 ? o.name : o.name.slice(0, cut); $('ov').textContent = cut < 0 ? '' : o.name.slice(cut + 2); $('ov').hidden = cut < 0; $('ox').textContent = note(o.name) || 'No notes for this opening yet.';
+  $('om2').textContent = `${o.eco} · ${hist.slice(0, o.at).map((m, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + m.san).join(' ')}`; $('sh-op').classList.add('open');
 }
 function coach() {
   if (line) {
@@ -251,22 +275,23 @@ function coach() {
   }
   if (!ply && cur.shared) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>Someone shared this review with you. Tap ▶\uFE0E to step through it, or Moves to see every move.</p></div>`;
   if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? 'Tap ▶\uFE0E to step through the game, or Moves to see every move and its rating.' : 'Tap Review game to rate every move. You can also tap pieces to try your own moves.'}</p></div>`;
-  const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === 'w' ? '. ' : '… '), o = book.get(key(m.after));
-  if (!rated) return `<div><b>${num}${esc(m.san)}</b><p>${o?.[2] ? esc(o[2]) : 'Not reviewed yet.'}</p></div>`;
+  const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === 'w' ? '. ' : '… '), o = openingAt(ply);
+  if (!rated) return o ? openingCard(o, num, m.san, '', '', '') : `<div><b>${num}${esc(m.san)}</b><p>Not reviewed yet.</p></div>`;
   const { k } = rated.moves[ply - 1], [s0, best, , pv] = cur.a[ply - 1], s1 = cur.a[ply][0], side = m.color === 'w' ? 1 : -1, bm = best && uciSan(m.before, best); let t;
-  if (k === 'book') t = o?.[2] ? esc(o[2]) + '.' : 'A known opening move.';
+  if (k === 'book' && o) return openingCard(o, num, m.san, badge(k), `<p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>`, choices(ply - 1));
+  if (k === 'book') t = 'A known opening move.';
   else if (/#/.test(m.san)) t = 'Checkmate.';
   else if (k === 'brilliant') t = 'A sacrifice that works.';
   else if (k === 'great') t = 'The only move that keeps the position.';
   else if (k === 'best') t = 'The engine’s first choice.';
   else {
-    const bad = !['excellent', 'good'].includes(k), rep = cur.a[ply][1] && uciSan(m.after, cur.a[ply][1]); t = '';
+    const missed = brilliantAt(ply).filter(u => u !== m.from + m.to + (m.promotion || ''))[0], bad = !['excellent', 'good'].includes(k), rep = cur.a[ply][1] && uciSan(m.after, cur.a[ply][1]); t = '';
     if (isMate(s0) && s0 * side > 0 && !(isMate(s1) && s1 * side > 0)) t = `This misses mate in ${100000 - Math.abs(s0)}. `;
     else if (isMate(s1) && s1 * side < 0 && !(isMate(s0) && s0 * side < 0)) t = `This allows mate in ${100000 - Math.abs(s1)}, starting with ${esc(rep?.san)}. `;
     else if (k === 'miss') t = 'You had a chance here and let it go. '; else if (bad && rep) t = `The strongest reply is ${esc(rep.san)}. `;
-    if (bm && !bad) t += `${esc(bm.san)} was slightly better.`; else if (!t) t = `${esc(bm?.san || '')} was better.`;
+    if (missed) t = `You missed a brilliant move: ${esc(uciSan(m.before, missed)?.san)}. `; else if (bm && !bad) t += `${esc(bm.san)} was slightly better.`; else if (!t) t = `${esc(bm?.san || '')} was better.`;
   }
-  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p><p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !['book', 'best', 'great', 'brilliant'].includes(k) ? '<button data-a="best">Best line</button>' : ''}</div>${choices(ply - 1)}`;
+  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p>${ply > 1 && !book.has(key(m.after)) && openingAt(ply - 1) ? '<p class="x">First move outside known openings.</p>' : ''}<p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !['book', 'best', 'great', 'brilliant'].includes(k) ? '<button data-a="best">Best line</button>' : ''}</div>${choices(ply - 1)}`;
 }
 /* the engine's top three moves, and how often people play them */
 const pct = x => x >= .01 ? Math.round(x * 100) + '%' : x ? '<1%' : '0%', brief = s => isMate(s) || Math.abs(s) < 1000 ? show(s) : show(s).replace(/\.\d$/, ''), working = new Set();
@@ -275,7 +300,7 @@ function choices(i) {
   const list = cur.a[i][4], fen = fens[i], pop = cur.a[i][5]; if (!list) { findChoices(cur, i, fen); return '<div class="opt"><button disabled><span>…</span><small>Finding options</small></button></div>'; }
   const token = store.get('litoken', ''), played = m.from + m.to + (m.promotion || ''), seen = u => !token ? '' : !pop ? (filling.has(cur.id) ? ' · …' : '') : pop.total ? ' · ' + pct(pop.share[u] || 0) : '';
   if (token && !pop) fillPopular(cur);
-  const cell = (u, s) => { const x = uciSan(fen, u); return x ? `<button data-opt="${u}" class="${u === played ? 'me' : ''}" aria-label="${esc(x.san)}${u === played ? ', the move played' : ''}"><span>${esc(x.san)}</span><small>${brief(s)}${seen(u)}</small></button>` : ''; };
+  const gem = brilliantAt(i + 1), cell = (u, s) => { const x = uciSan(fen, u); return x ? `<button data-opt="${u}" class="${u === played ? 'me' : ''}${gem.includes(u) ? ' br' : ''}" aria-label="${esc(x.san)}${u === played ? ', the move played' : ''}${gem.includes(u) ? ', brilliant' : ''}"><span>${esc(x.san)}${gem.includes(u) ? '!!' : ''}</span><small>${brief(s)}${seen(u)}</small></button>` : ''; };
   let h = list.map(([u, s]) => cell(u, s)).join(''); if (!list.some(([u]) => u === played)) h += cell(played, cur.a[i + 1][0]);
   if (!token) h += '<button data-a="people"><span>Played</span><small>Show %</small></button>'; else if (pop && !pop.total) h += '<button disabled><span>New</span><small>No games yet</small></button>';
   return `<div class="opt">${h}</div>`;
@@ -369,6 +394,7 @@ async function probe() {
 }
 $('say').onclick = e => {
   const b = e.target.closest('button'), a = b?.dataset.a; if (a === 'back') to(line.at);
+  if (a === 'opening') aboutOpening();
   if (a === 'people') { $('le').textContent = ''; $('sh-pop').classList.add('open'); }
   if (b?.dataset.opt) { const p = ply - 1, m = uciSan(fens[p], b.dataset.opt); if (m) { startLine(p); push(m); line.at = ply; probe(); draw(); } }
   if (a === 'best') { const p = ply - 1, pv = cur.a[p][3].split(' '); startLine(p); for (const u of pv) { const m = uciSan(line.fens[line.i], u); if (!m) break; push(m); } line.i = Math.min(1, line.mv.length); line.at = ply; probe(); draw(); }
@@ -408,7 +434,7 @@ function subject() {
   const m = line ? (line.i ? line.mv[line.i - 1] : line.at ? hist[line.at - 1] : null) : hist[ply - 1], inLine = line && line.i > 0, p = line && !line.i ? line.at : ply;
   const after = position(), before = m ? m.before : after, r = !inLine && p ? rated?.moves[p - 1] : null, o = m && book.get(key(m.after)), n = m && m.before.split(' ')[5] + (m.color === 'w' ? '. ' : '… ');
   return { san: m?.san, label: m ? n + m.san : 'the start', before, after, at: line ? line.at : ply, evalBefore: !inLine && p ? cur.a?.[p - 1] : null, evalAfter: !inLine ? cur.a?.[p] : null,
-    rating: r && KINDS[r.k][0], info: { white: cur.w, black: cur.b, whiteElo: cur.we, blackElo: cur.be, result: cur.res, playerAsking: { w: 'White', b: 'Black' }[mine(cur)] || 'unknown', opening: o?.[2] || cur.on || 'none', moveBy: m ? (m.color === 'w' ? 'White' : 'Black') : null,
+    rating: r && KINDS[r.k][0], info: { white: cur.w, black: cur.b, whiteElo: cur.we, blackElo: cur.be, result: cur.res, playerAsking: { w: 'White', b: 'Black' }[mine(cur)] || 'unknown', opening: o?.[2] || cur.on || 'none', openingIdea: note(o?.[2] || cur.on || '') || undefined, moveBy: m ? (m.color === 'w' ? 'White' : 'Black') : null,
       rating: r ? KINDS[r.k][0] : inLine ? 'none: this move was tried in analysis, not played in the game' : 'not reviewed yet', winChanceLost: r ? Math.round(r.loss) : undefined,
       ...(!inLine && p && cur.a?.[p - 1][4]?.length ? { engineTopMovesInstead: cur.a[p - 1][4].map(([u, s]) => ({ move: uciSan(before, u)?.san, evaluation: show(s).replace('−', '-'), ...(cur.a[p - 1][5]?.total ? { playedByPeople: pct(cur.a[p - 1][5].share[u] || 0) } : {}) })) } : {}),
       gameMovesSoFar: hist.slice(0, inLine ? line.at : p).map(x => x.san).join(' '), ...(inLine ? { triedInstead: line.mv.slice(0, line.i).map(x => x.san).join(' ') } : {}) } };

@@ -24,6 +24,15 @@ function sacrifice(m) {
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
 
+// Which of the engine's options would earn a Brilliant rating? list: [[uci, score], ...], best first.
+export function brilliancies(fen, list) {
+  if (!list || list.length < 2) return []; const white = fen.split(' ')[1] === 'w', W = s => white ? win(s) : 100 - win(s), top = W(list[0][1]);
+  return list.filter(([u, s]) => {
+    if (top - W(s) >= 2 || W(s) < 45 || W(list[1][1]) >= 97) return false;
+    try { return sacrifice(new Chess(fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })); } catch { return false; }
+  }).map(x => x[0]);
+}
+
 // hist: verbose moves. a: one [score, bestMove, secondScore, line] per position.
 export function rate(hist, a, book) {
   const out = []; let inBook = true;

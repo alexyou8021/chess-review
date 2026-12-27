@@ -19,7 +19,7 @@
 </style>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1430);--ink:light-dark(#0f1a3d,#edf1ff);--mute:light-dark(#4c587d,#aab6dc);--line:light-dark(#d3dbf0,#2a3766);--soft:light-dark(#edf1fc,#16214a);--blue:#1c3480;--act:light-dark(#1c3480,#ffd23f);--acti:light-dark(#fff,#0f1a3d);
---brilliant:#0f9f9a;--great:#3f78d8;--best:#3f8f3a;--excellent:#5a9c3c;--good:#7c9a72;--book:#96704a;--inaccuracy:#d49a00;--mistake:#e0701a;--miss:#d9534a;--blunder:#c4202b}
+--brilliant:#0a57ff;--great:#4c7a99;--best:#3f8f3a;--excellent:#5a9c3c;--good:#7c9a72;--book:#96704a;--inaccuracy:#d49a00;--mistake:#e0701a;--miss:#d9534a;--blunder:#c4202b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -52,7 +52,8 @@ main{padding-block:20px 48px}
 #bd .bdg{position:absolute;z-index:3;right:-6%;top:-6%;width:44%;height:44%;font-size:clamp(11px,2.6vw,15px);box-shadow:0 1px 3px #0006}
 .ctl{display:grid;gap:6px;margin-top:10px}.cr{display:flex;gap:6px}.ctl button{flex:1 1 0;padding:4px;font-size:15px}.c2 button{flex:1 1 auto;white-space:nowrap}
 .say{background:var(--soft);border-radius:12px;padding:14px;display:flex;gap:12px}.say b{font-size:17px}.say button{background:var(--bg);margin-top:8px}
-.say{flex-wrap:wrap}.say>div:not(.opt){flex:1 1 0}.opt{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.say .opt button{margin:0;min-height:46px;padding:3px 2px;background:var(--bg);display:grid;gap:0;line-height:1.25;font-size:15px;justify-items:center;border:2px solid transparent}.say .opt button.me{border-color:#e08a00}.say .opt small{font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap}
+.say{flex-wrap:wrap}.say>div:not(.opt){flex:1 1 0}.opt{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.say .opt button{margin:0;min-height:46px;padding:3px 2px;background:var(--bg);display:grid;gap:0;line-height:1.25;font-size:15px;justify-items:center;border:2px solid transparent}.say .opt button.me{border-color:#e08a00}.say .opt button.br{background:#0a57ff;color:#fff}.say .opt button.br small{color:#fff}.say .opt small{font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap}
+.say .nm b{font-size:17px;margin-right:4px}.say .nm button{float:right;margin:0 0 2px 8px;min-height:32px;padding:2px 12px;font-size:14px}
 .side{display:grid;gap:18px;align-content:start}
 .op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}.op div{padding:12px}.op div+div{background:#26304f;color:#fff}.op span{font-size:14px;display:block;opacity:.8}.op b{display:block;line-height:1.25}
 #gr{width:100%;height:110px;display:block;border-radius:8px;cursor:pointer;background:#26304f}
@@ -69,7 +70,7 @@ main{padding-block:20px 48px}
 .rv .pl{padding:2px 0;flex:none;font-size:15px}
 .rv .bx{flex:0 1 calc(100vw - 60px);min-height:180px;container-type:size;display:flex;justify-content:center}.rv .bw{width:min(100cqw,100cqh + 28px);height:min(100cqh,100cqw - 28px)}
 .rv .pl:nth-of-type(3){order:1}.rv .say{order:2;flex:1 0 118px;align-content:flex-start;gap:4px 12px;overflow-y:auto;touch-action:pan-y;padding:10px 12px;position:relative;margin-top:4px;font-size:15px;line-height:1.35}.rv .un .say{flex-basis:70px}
-.rv .say b{display:block;font-size:16px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv .say .bdg{margin-top:4px}.rv .say:has(.opt) b{line-height:28px}.rv .say:has(.opt) .bdg{margin-top:2px}.rv .say:has(.opt) p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv .say .opt button{min-height:44px;padding-block:0}.rv .say .mute{display:none}.rv .say:has(>div:not(.opt) button) b{padding-right:112px}.rv .say>div:not(.opt) button{position:absolute;right:8px;top:8px;margin:0;min-height:32px;padding:4px 12px;font-size:14px}
+.rv .say b{display:block;font-size:16px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv .say .bdg{margin-top:4px}.rv .say:has(.opt) b{line-height:28px}.rv .say:has(.opt) .bdg{margin-top:2px}.rv .say .nm b{display:inline;line-height:inherit}.rv .say>div:not(.opt) .nm b{padding:0;font-size:16px}.rv .say>div:not(.opt) .nm button{position:relative;top:0;right:0;min-height:26px;margin:-5px 0 -2px 8px;padding:0 12px}.rv .say .nm button::after{content:"";position:absolute;inset:-8px}.rv .say .nm{line-height:21px}.rv .say:has(.opt) p.x{display:none}.rv .say:has(.opt) p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv .say .nm{padding-top:5px;margin-top:-5px}.rv .say p.x{font-size:14px;line-height:18px}.rv .say:has(.opt) p.nm{white-space:normal;max-height:47px}.rv .say .opt button{min-height:44px;padding-block:0}.rv .say .mute{display:none}.rv .say:has(>div:not(.opt) button) b{padding-right:112px}.rv .say>div:not(.opt) button{position:absolute;right:8px;top:8px;margin:0;min-height:32px;padding:4px 12px;font-size:14px}
 .rv #runhere{order:3;flex:none}.rv #runhere #runbox{margin-top:8px}.rv #prog{order:3;flex:none;margin-top:8px}.rv .ctl{order:4;flex:none;margin-top:8px}.rv .ctl button{min-height:44px}
 .sheet{display:none}.sheet.open{display:grid;position:fixed;inset:0;z-index:10;background:var(--bg);padding:0 16px 28px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}.shh{position:sticky;top:0;background:var(--bg);padding-block:10px;z-index:1}#mv{max-height:none}}
 @media(max-height:600px) and (orientation:portrait){.rv .say{flex-basis:98px;font-size:14px;padding-block:6px}.rv .say:has(.opt){flex-basis:108px}.rv .ctl button{min-height:40px}}
@@ -119,6 +120,7 @@ a.g{display:grid;text-decoration:none;color:inherit}#lv h3{margin-bottom:2px}#lv
 <div id="sr" hidden><div id="sl" role="group" aria-label="Showing games for"></div></div><p id="sm" role="status"></p></div>
 <h2 id="gh"></h2><p class="mute" id="gs"></p><div class="bar2"><input id="q" type="search" placeholder="Search player or opening" aria-label="Search games"></div><div id="lv"></div><div id="gl"></div><button id="more" style="width:100%">Show more</button><button id="so" style="width:100%" hidden>Load older games</button></section>
 <section id="v-openings" hidden><button id="ok" hidden>← All openings</button><h2 id="oh"></h2><p class="mute" id="os"></p><div class="two" id="ot"></div><div id="ol"></div><button id="om" style="width:100%" hidden>Show more</button></section>
+<div class="sheet modal" id="sh-op"><div class="shh"><h2 id="on"></h2><button data-close>Close</button></div><p id="ov"></p><p id="ox"></p><p class="mute" id="om2"></p></div>
 <div class="sheet modal" id="sh-pop"><div class="shh"><h2>What people play</h2><button data-close>Close</button></div><p>See how often people choose each move, from billions of public games on Lichess.</p><p>Lichess asks for a free sign-in to share these numbers. This app gets no access to your account: it can only read public data.</p><button class="go" id="lc">Connect Lichess</button><p id="le" class="err" role="status"></p></div>
 <div id="chat" role="dialog" aria-label="Ask AI" hidden><div class="ch"><b id="ct"></b><button id="cp" aria-label="Previous move">◀&#xFE0E;</button><button id="cn" aria-label="Next move">▶&#xFE0E;</button><button id="ch" aria-label="Expand chat">Expand</button><button id="cg">Settings</button><button id="cx" aria-label="Close chat">✕</button></div>
 <div id="cs" hidden><p><b>Connect Google Gemini</b></p><p>The AI uses your own free Google key. Create one, copy it, then come back and paste it below. You only do this once in this browser.</p><a class="btn go" id="cl" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key from Google</a>
@@ -3728,6 +3730,18 @@ var sd = (a) => {
   const m = mean(a);
   return Math.sqrt(mean(a.map((x) => (x - m) ** 2)));
 };
+function brilliancies(fen, list) {
+  if (!list || list.length < 2) return [];
+  const white = fen.split(" ")[1] === "w", W = (s) => white ? win(s) : 100 - win(s), top = W(list[0][1]);
+  return list.filter(([u, s]) => {
+    if (top - W(s) >= 2 || W(s) < 45 || W(list[1][1]) >= 97) return false;
+    try {
+      return sacrifice(new Chess(fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }));
+    } catch {
+      return false;
+    }
+  }).map((x) => x[0]);
+}
 function rate(hist2, a, book2) {
   const out = [];
   let inBook = true;
@@ -3840,6 +3854,148 @@ function read({ h, t }, book2) {
   g.id = [g.w, g.b, g.date, g.time, g.s].join("|");
   return g;
 }
+
+// src/notes.js
+var NOTES = {
+  "King's Pawn Game": "White takes the center and opens lines for the bishop and queen.",
+  "Queen's Pawn Game": "White claims the center with a pawn the queen already protects. Play is usually slower than after 1. e4.",
+  "King's Knight Opening": "White develops and attacks the e5 pawn straight away.",
+  "Italian Game": "The bishop on c4 eyes f7, Black's weakest square. White wants quick development and castling.",
+  "Italian Game: Giuoco Piano": "Both bishops come out early. White often prepares c3 and d4 to build a pawn center.",
+  "Italian Game: Classical Variation": "Both bishops come out early. White often prepares c3 and d4 to build a pawn center.",
+  "Italian Game: Classical Variation, Giuoco Pianissimo": "The quiet Italian. White plays d3, keeps things solid and builds up slowly.",
+  "Italian Game: Evans Gambit": "White gives up the b-pawn to gain time and build a big center with c3 and d4.",
+  "Italian Game: Two Knights Defense": "Black attacks e4 instead of copying White's bishop. White can answer sharply with Ng5, or quietly with d3.",
+  "Italian Game: Two Knights Defense, Fried Liver Attack": "White sacrifices a knight on f7 to drag the king into the open.",
+  "Italian Game: Hungarian Defense": "Black plays Be7 to stay solid and avoid the sharp lines with Ng5.",
+  "Italian Game: Scotch Gambit": "White opens the center at once and offers a pawn for fast development.",
+  "Ruy Lopez": "The bishop pressures the knight that guards e5. White aims for long-lasting pressure in the center.",
+  "Ruy Lopez: Berlin Defense": "Black attacks e4 at once. It's very solid and often leads to an early queen trade.",
+  "Ruy Lopez: Exchange Variation": "White gives up a bishop to double Black's pawns and hopes to use that in the endgame.",
+  "Ruy Lopez: Morphy Defense": "Black asks the bishop to decide with a6: retreat, or take on c6.",
+  "Ruy Lopez: Marshall Attack": "Black gives up a pawn for a strong attack on White's king.",
+  "Scotch Game": "White opens the center on move 3, which frees the pieces quickly.",
+  "Four Knights Game": "All four knights come out. It's solid and even, with natural development.",
+  "Four Knights Game: Glek System": "White plays g3 and Bg2, a quieter setup that fights for the center from a distance.",
+  "Three Knights Opening": "White brings out both knights first and stays flexible about where the bishops go.",
+  "Vienna Game": "White holds back the king's knight so the f-pawn can still go to f4.",
+  "Vienna Game: Vienna Gambit": "White plays f4 to attack the center, with the knight on c3 already helping.",
+  "Bishop's Opening": "The bishop aims at f7 first, leaving the f-pawn and knight free to choose.",
+  "Center Game": "White opens the center early, but the queen can lose time when Nc6 hits her.",
+  "Danish Gambit": "White offers one or two pawns so both bishops can aim at Black's king.",
+  "Ponziani Opening": "White prepares d4 with c3, planning a strong pawn center.",
+  "King's Gambit": "White offers the f-pawn to pull Black's e-pawn away and open the f-file.",
+  "King's Gambit Accepted": "Black takes the pawn. White gets the center and open lines, but his own king is less safe.",
+  "King's Gambit Declined": "Black leaves the pawn alone and develops or hits back in the center.",
+  "Philidor Defense": "Black guards e5 with the d-pawn. It's solid but a little cramped.",
+  "Petrov's Defense": "Black counterattacks e4 instead of defending e5. It's solid and balanced.",
+  "Sicilian Defense": "Black fights for d4 from the side. The uneven pawns give both sides chances to win.",
+  "Sicilian Defense: Open": "White trades on d4 for quick development. Black gets an extra center pawn and the half-open c-file.",
+  "Sicilian Defense: Najdorf Variation": "Black plays a6 to stop pieces landing on b5 and to prepare b5 or e5.",
+  "Sicilian Defense: Najdorf Variation, English Attack": "White plays Be3, f3 and Qd2, then castles long and pushes the kingside pawns.",
+  "Sicilian Defense: Dragon Variation": "Black's bishop goes to g7 and aims down the long diagonal. Attacks on opposite sides are common.",
+  "Sicilian Defense: Accelerated Dragon": "Black plays g6 early, hoping to push d5 in one move.",
+  "Sicilian Defense: Classical Variation": "Black develops both knights naturally and keeps the plan flexible.",
+  "Sicilian Defense: Scheveningen Variation": "Black builds a small, solid center with pawns on d6 and e6.",
+  "Sicilian Defense: Taimanov Variation": "A flexible setup: Black delays choosing where the d-pawn and dark-squared bishop go.",
+  "Sicilian Defense: Kan Variation": "Black plays a6 and e6 early to stay flexible and prepare b5.",
+  "Sicilian Defense: Lasker-Pelikan Variation": "Black kicks the knight with e5, accepting a weak d5 square for active pieces.",
+  "Sicilian Defense: Alapin Variation": "White prepares d4 with c3, so a pawn can recapture and hold the center.",
+  "Sicilian Defense: Closed": "White skips d4 and builds slowly, often with g3, Bg2 and a kingside attack.",
+  "Sicilian Defense: Bowdler Attack": "White puts the bishop on c4 early. Black can blunt it with e6 and gain time with d5.",
+  "Sicilian Defense: Smith-Morra Gambit": "White gives up a pawn for fast development and open c- and d-files.",
+  "Sicilian Defense: Moscow Variation": "White checks on b5 to trade bishops and skip Black's sharpest lines.",
+  "Sicilian Defense: Nyezhmetdinov-Rossolimo Attack": "White pins or trades the c6 knight, which can damage Black's pawns.",
+  "Sicilian Defense: Wing Gambit": "White offers the b-pawn to pull Black's c-pawn away from the center.",
+  "French Defense": "Black prepares d5. It's solid, but the light-squared bishop can get stuck behind the pawns.",
+  "French Defense: Advance Variation": "White gains space with e5. Black attacks the base of the chain with c5.",
+  "French Defense: Exchange Variation": "White trades pawns on d5. Play is even, and Black's problem bishop is freed.",
+  "French Defense: Winawer Variation": "Black pins the c3 knight to pressure e4. It gets sharp, with damaged pawns for White.",
+  "French Defense: Tarrasch Variation": "White plays Nd2 so the knight can't be pinned and c3 stays possible.",
+  "French Defense: Classical Variation": "Black attacks e4 with the knight. White usually answers with Bg5 or e5.",
+  "French Defense: King's Indian Attack": "White skips d4 and sets up with d3, g3 and Bg2 for a later kingside push.",
+  "Caro-Kann Defense": "Black prepares d5 with c6, so the light-squared bishop can still get out. Very solid.",
+  "Caro-Kann Defense: Advance Variation": "White grabs space with e5. Black usually plays Bf5 or hits back with c5.",
+  "Caro-Kann Defense: Advance Variation, Botvinnik-Carls Defense": "Black strikes at White's center at once with c5, before developing the bishop.",
+  "Caro-Kann Defense: Exchange Variation": "White trades on d5, giving a simple structure where White often attacks the kingside.",
+  "Caro-Kann Defense: Panov Attack": "White trades on d5 and adds c4, often leading to active play around an isolated pawn.",
+  "Caro-Kann Defense: Classical Variation": "Black gets the bishop out to f5 before closing the pawns with e6.",
+  "Caro-Kann Defense: Main Line": "White lets Black take on e4 and recaptures with the knight, keeping a little more space.",
+  "Caro-Kann Defense: Tartakower Variation": "Black recaptures on f6 with the e-pawn: quick development in return for doubled pawns.",
+  "Caro-Kann Defense: Two Knights Attack": "White develops both knights before deciding what to do in the center.",
+  "Caro-Kann Defense: Maróczy Variation": "White props up e4 with f3 to keep a big center, at some risk to the king.",
+  "Caro-Kann Defense: Alien Gambit": "White sacrifices a knight on f7 to expose the king. It's tricky but not fully sound.",
+  "Scandinavian Defense": "Black challenges e4 at once. The queen often recaptures and has to move again.",
+  "Scandinavian Defense: Modern Variation": "Black develops the knight first and plans to win the d5 pawn back later.",
+  "Pirc Defense": "Black lets White build a center, then attacks it with the g7 bishop and pawn breaks.",
+  "Pirc Defense: Austrian Attack": "White adds f4 for a huge center and a direct attack.",
+  "Pirc Defense: Classical Variation": "White develops simply with Nf3 and Be2, keeping a safe space edge.",
+  "Modern Defense": "Black puts the bishop on g7 first and lets White take the center, planning to undermine it.",
+  "Alekhine Defense": "Black tempts White's pawns forward, hoping they become targets.",
+  "Owen Defense": "Black aims the b7 bishop at e4. It's playable, but gives White a free hand in the center.",
+  "Queen's Gambit": "White offers the c-pawn to pull Black's d-pawn away from the center. The pawn is hard to keep.",
+  "Queen's Gambit Declined": "Black holds the center with e6. It's solid, though the c8 bishop is shut in for now.",
+  "Queen's Gambit Declined: Exchange Variation": "White trades on d5, then often pushes the b-pawn to create a weakness on c6.",
+  "Queen's Gambit Accepted": "Black takes the pawn, then gives it back to free the pieces and play c5.",
+  "Slav Defense": "Black supports d5 with c6 and keeps the light-squared bishop free.",
+  "Semi-Slav Defense": "Black plays both c6 and e6: very solid, with chances to break out by c5 or e5.",
+  "Tarrasch Defense": "Black plays c5 early for active pieces, accepting an isolated d-pawn.",
+  "Queen's Pawn Game: Chigorin Variation": "White blocks the c-pawn with Nc3, aiming for Bf4 or a quick e4.",
+  "Rapport-Jobava System": "White plays Nc3 and Bf4 early, with ideas like Nb5 and a fast kingside attack.",
+  "London System": "White gets the bishop out to f4 before playing e3, then builds a sturdy pawn triangle.",
+  "Queen's Pawn Game: London System": "White gets the bishop out to f4 before playing e3, then builds a sturdy pawn triangle.",
+  "Queen's Pawn Game: Accelerated London System": "White plays Bf4 on move 2, before Nf3, keeping more options open.",
+  "Indian Defense: Accelerated London System": "White plays Bf4 on move 2, before Nf3, keeping more options open.",
+  "Queen's Pawn Game: Colle System": "White sets up with e3 and Bd3, preparing the e4 break.",
+  "Trompowsky Attack": "White hits the f6 knight at once with Bg5, avoiding most Indian Defense theory.",
+  "Blackmar-Diemer Gambit": "White gives up a pawn for open lines and quick development. It's aggressive but risky.",
+  "Indian Defense": "Black controls e4 with the knight and keeps the pawn setup flexible.",
+  "King's Indian Defense": "Black lets White take the center, then strikes with e5 or c5 and often attacks the king.",
+  "King's Indian Defense: Sämisch Variation": "White supports e4 with f3, planning Be3, Qd2 and often a kingside pawn storm.",
+  "King's Indian Defense: Four Pawns Attack": "White takes as much center as possible. Black must hit back quickly.",
+  "King's Indian Defense: Orthodox Variation": "The classical setup: White plays on the queenside while Black attacks the king.",
+  "Nimzo-Indian Defense": "Black pins the c3 knight to stop e4, often giving up the bishop to double White's pawns.",
+  "Queen's Indian Defense": "Black's bishop goes to b7 or a6 to control e4 and the light squares.",
+  "Bogo-Indian Defense": "Black checks on b4 to trade pieces and develop easily.",
+  "Grünfeld Defense": "Black gives White a big center, then attacks it with pieces and c5.",
+  "Benoni Defense": "Black takes on an uneven pawn structure to get active play on the queenside.",
+  "Benko Gambit": "Black gives up a pawn for lasting pressure down the a- and b-files.",
+  "Indian Defense: Budapest Gambit": "Black hits d4 at once with e5, offering a pawn for quick piece play.",
+  "Englund Gambit": "Black offers the e-pawn on move 1. It sets traps, but White is better with careful play.",
+  "Dutch Defense": "Black controls e4 with the f-pawn, aiming for a kingside attack at some cost to king safety.",
+  "Catalan Opening": "White adds g3 and Bg2 to the Queen's Gambit, putting long-range pressure on the queenside.",
+  "English Opening": "White controls d5 from the side and keeps the center flexible.",
+  "Zukertort Opening": "White develops the knight first and waits to choose a pawn setup.",
+  "Réti Opening": "White attacks the d5 pawn from the side with c4 instead of occupying the center.",
+  "King's Indian Attack": "White uses one setup against almost anything: d3, g3, Bg2 and a later e4 push.",
+  "Bird Opening": "White takes control of e5 with the f-pawn. It's a Dutch Defense with an extra move.",
+  "Nimzo-Larsen Attack": "White's bishop goes to b2 to press on the long diagonal and e5.",
+  "Hungarian Opening": "White starts with g3, placing the bishop on g2 before showing any plan.",
+  "Van't Kruijs Opening": "A quiet first move with e3. It often turns into another opening.",
+  "Polish Opening": "White grabs queenside space with b4 and puts the bishop on b2.",
+  "Nimzowitsch Defense": "Black answers e4 with Nc6, inviting White to take the center and then attacking it.",
+  "Van Geet Opening": "White develops the queen's knight first. It's flexible but blocks the c-pawn.",
+  "Blackmar-Diemer Gambit Accepted": "Black takes the pawn. White gets open lines and quick development in return.",
+  "Blackmar-Diemer Gambit Declined": "Black passes on the pawn to avoid White's attack.",
+  "Latvian Gambit": "Black hits back with f5 on move 2. It's risky and weakens the king.",
+  "Vienna Gambit": "White plays f4 to attack the center, with the knight on c3 already helping.",
+  "Old Indian Defense": "Like the King's Indian, but the bishop goes to e7. Solid and a little passive.",
+  "Rat Defense": "Black starts with a small d6 setup and waits to see White's plan.",
+  "Neo-Grünfeld Defense": "A Grünfeld setup against g3: Black plays d5 and pressures the center from g7.",
+  "Richter-Veresov Attack": "White plays Nc3 and Bg5 early, aiming for a fast e4.",
+  "Torre Attack": "White develops Nf3 and Bg5 without c4, for a simple and solid setup.",
+  "Englund Gambit Declined": "White keeps the d-pawn instead of taking on e5, avoiding Black's traps.",
+  "Benko Gambit Accepted": "White takes the pawn. Black gets lasting pressure down the a- and b-files.",
+  "Danish Gambit Accepted": "Black takes the pawns. White's two bishops become very active in return.",
+  "Elephant Gambit": "Black counterattacks with d5 on move 2. It's sharp but objectively risky.",
+  "Grob Opening": "White pushes g4 on move 1. It weakens the king and is easy to punish."
+};
+var note = (name) => {
+  let best = "";
+  for (const k in NOTES) if (k.length > best.length && name.startsWith(k) && /^($|[:,])/.test(name.slice(k.length))) best = k;
+  return NOTES[best] || "";
+};
+var names = Object.keys(NOTES);
 
 // src/chat.js
 var API = "https://generativelanguage.googleapis.com/v1beta/";
@@ -4619,6 +4775,13 @@ var uciSan = (fen, uci2) => {
     return null;
   }
 };
+var gems = /* @__PURE__ */ new Map();
+function brilliantAt(p) {
+  const m = p && hist[p - 1], list = m && cur.a?.[p - 1]?.[4], me = mine(cur) || (cur.shared ? cur.pov : null);
+  if (!list || me && m.color !== me || book.has(key(m.after))) return [];
+  if (!gems.has(m.before)) gems.set(m.before, brilliancies(m.before, list));
+  return gems.get(m.before);
+}
 function board() {
   const c = new Chess(position()), b = c.board(), last = line ? line.mv[line.i - 1] || (line.at ? hist[line.at - 1] : null) : hist[ply - 1], k = !line && ply && rated?.moves[ply - 1].k;
   const dots = sel ? new Set(c.moves({ square: sel, verbose: true }).map((m) => m.to)) : /* @__PURE__ */ new Set();
@@ -4639,8 +4802,39 @@ function board() {
     return `<g opacity=".85" fill="${color}" stroke="${color}"><path d="M${x + a * 0.1} ${y + e * 0.1}L${bx} ${by}" stroke-width=".15"/><path stroke="none" d="M${X} ${Y}L${bx - e * 0.22} ${by + a * 0.22}L${bx + e * 0.22} ${by - a * 0.22}Z"/></g>`;
   };
   const u = line ? line.best[line.i] : k && ["inaccuracy", "mistake", "blunder", "miss"].includes(k) ? cur.a[ply - 1][1] : null;
-  const arrow = u || last ? `<svg viewBox="0 0 8 8">${last ? shaft(last.from + last.to, "#e08a00", 0.2) : ""}${u ? shaft(u, "#1f9d55", 0) : ""}</svg>` : "";
+  const gem = line ? [] : brilliantAt(ply), lastU = last && last.from + last.to + (last.promotion || ""), found = k === "brilliant";
+  const arrow = u || last ? `<svg viewBox="0 0 8 8">${last ? shaft(last.from + last.to, found ? "#0a57ff" : "#e08a00", 0.2) : ""}${u && !gem.includes(u) ? shaft(u, "#1f9d55", 0) : ""}${gem.filter((x) => x !== lastU).map((x) => shaft(x, "#0a57ff", 0)).join("")}</svg>` : "";
   $("bd").innerHTML = h + arrow;
+}
+function openingAt(p) {
+  let o = null, at = 0;
+  for (let i = 0; i < p; i++) {
+    const x = book.get(key(hist[i].after));
+    if (!x) return null;
+    if (x[1]) {
+      const f = finer(o, x);
+      if (f !== o) {
+        o = f;
+        at = i + 1;
+      }
+    }
+  }
+  return o && { eco: o[1], name: o[2], at };
+}
+function openingCard(o, num, san, badgeHtml, evals, extra) {
+  const variation = o.name.includes(":"), idea = note(o.name);
+  return `${badgeHtml}<div><p class="nm"><button data-a="opening">About</button><b>${num}${esc(san)}</b> ${esc(o.name)}</p>${idea ? `<p class="${variation ? "x" : ""}">${esc(idea)}</p>` : ""}${evals}</div>${extra}`;
+}
+function aboutOpening() {
+  const o = openingAt(ply);
+  if (!o) return;
+  const cut = o.name.indexOf(": ");
+  $("on").textContent = cut < 0 ? o.name : o.name.slice(0, cut);
+  $("ov").textContent = cut < 0 ? "" : o.name.slice(cut + 2);
+  $("ov").hidden = cut < 0;
+  $("ox").textContent = note(o.name) || "No notes for this opening yet.";
+  $("om2").textContent = `${o.eco} · ${hist.slice(0, o.at).map((m, i) => (i % 2 ? "" : i / 2 + 1 + ". ") + m.san).join(" ")}`;
+  $("sh-op").classList.add("open");
 }
 function coach() {
   if (line) {
@@ -4649,26 +4843,28 @@ function coach() {
   }
   if (!ply && cur.shared) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>Someone shared this review with you. Tap ▶︎ to step through it, or Moves to see every move.</p></div>`;
   if (!ply) return `<div><b>${esc(cur.w)} vs ${esc(cur.b)}</b><p>${rated ? "Tap ▶︎ to step through the game, or Moves to see every move and its rating." : "Tap Review game to rate every move. You can also tap pieces to try your own moves."}</p></div>`;
-  const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === "w" ? ". " : "… "), o = book.get(key(m.after));
-  if (!rated) return `<div><b>${num}${esc(m.san)}</b><p>${o?.[2] ? esc(o[2]) : "Not reviewed yet."}</p></div>`;
+  const m = hist[ply - 1], num = Math.ceil(ply / 2) + (m.color === "w" ? ". " : "… "), o = openingAt(ply);
+  if (!rated) return o ? openingCard(o, num, m.san, "", "", "") : `<div><b>${num}${esc(m.san)}</b><p>Not reviewed yet.</p></div>`;
   const { k } = rated.moves[ply - 1], [s0, best, , pv] = cur.a[ply - 1], s1 = cur.a[ply][0], side2 = m.color === "w" ? 1 : -1, bm = best && uciSan(m.before, best);
   let t;
-  if (k === "book") t = o?.[2] ? esc(o[2]) + "." : "A known opening move.";
+  if (k === "book" && o) return openingCard(o, num, m.san, badge(k), `<p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>`, choices(ply - 1));
+  if (k === "book") t = "A known opening move.";
   else if (/#/.test(m.san)) t = "Checkmate.";
   else if (k === "brilliant") t = "A sacrifice that works.";
   else if (k === "great") t = "The only move that keeps the position.";
   else if (k === "best") t = "The engine’s first choice.";
   else {
-    const bad = !["excellent", "good"].includes(k), rep = cur.a[ply][1] && uciSan(m.after, cur.a[ply][1]);
+    const missed = brilliantAt(ply).filter((u) => u !== m.from + m.to + (m.promotion || ""))[0], bad = !["excellent", "good"].includes(k), rep = cur.a[ply][1] && uciSan(m.after, cur.a[ply][1]);
     t = "";
     if (isMate(s0) && s0 * side2 > 0 && !(isMate(s1) && s1 * side2 > 0)) t = `This misses mate in ${1e5 - Math.abs(s0)}. `;
     else if (isMate(s1) && s1 * side2 < 0 && !(isMate(s0) && s0 * side2 < 0)) t = `This allows mate in ${1e5 - Math.abs(s1)}, starting with ${esc(rep?.san)}. `;
     else if (k === "miss") t = "You had a chance here and let it go. ";
     else if (bad && rep) t = `The strongest reply is ${esc(rep.san)}. `;
-    if (bm && !bad) t += `${esc(bm.san)} was slightly better.`;
+    if (missed) t = `You missed a brilliant move: ${esc(uciSan(m.before, missed)?.san)}. `;
+    else if (bm && !bad) t += `${esc(bm.san)} was slightly better.`;
     else if (!t) t = `${esc(bm?.san || "")} was better.`;
   }
-  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p><p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !["book", "best", "great", "brilliant"].includes(k) ? '<button data-a="best">Best line</button>' : ""}</div>${choices(ply - 1)}`;
+  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p>${ply > 1 && !book.has(key(m.after)) && openingAt(ply - 1) ? '<p class="x">First move outside known openings.</p>' : ""}<p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !["book", "best", "great", "brilliant"].includes(k) ? '<button data-a="best">Best line</button>' : ""}</div>${choices(ply - 1)}`;
 }
 var pct = (x) => x >= 0.01 ? Math.round(x * 100) + "%" : x ? "<1%" : "0%";
 var brief = (s) => isMate(s) || Math.abs(s) < 1e3 ? show(s) : show(s).replace(/\.\d$/, "");
@@ -4683,9 +4879,9 @@ function choices(i) {
   }
   const token = store.get("litoken", ""), played = m.from + m.to + (m.promotion || ""), seen = (u) => !token ? "" : !pop ? filling.has(cur.id) ? " · …" : "" : pop.total ? " · " + pct(pop.share[u] || 0) : "";
   if (token && !pop) fillPopular(cur);
-  const cell = (u, s) => {
+  const gem = brilliantAt(i + 1), cell = (u, s) => {
     const x = uciSan(fen, u);
-    return x ? `<button data-opt="${u}" class="${u === played ? "me" : ""}" aria-label="${esc(x.san)}${u === played ? ", the move played" : ""}"><span>${esc(x.san)}</span><small>${brief(s)}${seen(u)}</small></button>` : "";
+    return x ? `<button data-opt="${u}" class="${u === played ? "me" : ""}${gem.includes(u) ? " br" : ""}" aria-label="${esc(x.san)}${u === played ? ", the move played" : ""}${gem.includes(u) ? ", brilliant" : ""}"><span>${esc(x.san)}${gem.includes(u) ? "!!" : ""}</span><small>${brief(s)}${seen(u)}</small></button>` : "";
   };
   let h = list.map(([u, s]) => cell(u, s)).join("");
   if (!list.some(([u]) => u === played)) h += cell(played, cur.a[i + 1][0]);
@@ -4964,6 +5160,7 @@ async function probe() {
 $("say").onclick = (e) => {
   const b = e.target.closest("button"), a = b?.dataset.a;
   if (a === "back") to(line.at);
+  if (a === "opening") aboutOpening();
   if (a === "people") {
     $("le").textContent = "";
     $("sh-pop").classList.add("open");
@@ -5108,6 +5305,7 @@ function subject() {
       result: cur.res,
       playerAsking: { w: "White", b: "Black" }[mine(cur)] || "unknown",
       opening: o?.[2] || cur.on || "none",
+      openingIdea: note(o?.[2] || cur.on || "") || void 0,
       moveBy: m ? m.color === "w" ? "White" : "Black" : null,
       rating: r ? KINDS[r.k][0] : inLine ? "none: this move was tried in analysis, not played in the game" : "not reviewed yet",
       winChanceLost: r ? Math.round(r.loss) : void 0,
@@ -5145,11 +5343,11 @@ function prose(t, base) {
   }
   return h + (ul ? "</ul>" : "");
 }
-function drawChat(note) {
+function drawChat(note2) {
   const s = subject(), bad = ["Inaccuracy", "Mistake", "Blunder", "Miss"].includes(s.rating);
   const tips = !s.san ? ["What should I aim for in this opening?"] : [s.rating ? `Why is this ${/^[AEIOU]/.test(s.rating) ? "an" : "a"} ${s.rating.toLowerCase()} move?`.replace(/(inaccuracy|mistake|blunder|miss) move/, "$1") : "Is this a good move?", bad ? "What was better, and why?" : "What is the idea behind it?", "What should the plan be now?"];
   lines.length = 0;
-  $("cm").innerHTML = talk.map((m) => m.role === "user" ? `<div class="m u"><small>${esc(m.about)}</small>${esc(m.text)}</div>` : `<div class="m">${prose(m.text, m.base)}</div>`).join("") + (note ? `<div class="m e ${note.bad ? "err" : "mute"}">${esc(note.text)}</div>` : "") + (thinking ? "" : `<div class="sg">${tips.map((t) => `<button data-ask="${esc(t)}">${esc(t)}</button>`).join("")}</div>`);
+  $("cm").innerHTML = talk.map((m) => m.role === "user" ? `<div class="m u"><small>${esc(m.about)}</small>${esc(m.text)}</div>` : `<div class="m">${prose(m.text, m.base)}</div>`).join("") + (note2 ? `<div class="m e ${note2.bad ? "err" : "mute"}">${esc(note2.text)}</div>` : "") + (thinking ? "" : `<div class="sg">${tips.map((t) => `<button data-ask="${esc(t)}">${esc(t)}</button>`).join("")}</div>`);
   showLatest();
   $("cb").disabled = thinking;
 }
@@ -5207,17 +5405,17 @@ async function send(q) {
   const status = (t) => {
     if (talk === mineTalk) drawChat({ text: t });
   };
-  let note;
+  let note2;
   try {
     const text = await ask({ key: store.get("gkey", ""), ctx: s, history: history2, question: q, score, status });
     mineTalk.push({ role: "model", text, base });
   } catch (e) {
     mineTalk.pop();
     $("ci").value = q;
-    note = { text: e.message, bad: true };
+    note2 = { text: e.message, bad: true };
   }
   thinking = false;
-  if (talk === mineTalk) drawChat(note);
+  if (talk === mineTalk) drawChat(note2);
 }
 $("c-ai").onclick = openChat;
 $("ch").onclick = () => grow(!big);
