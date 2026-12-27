@@ -4234,7 +4234,7 @@ var lastSync = 0;
 async function get(url, headers) {
   let r;
   try {
-    r = await fetch(url, { headers });
+    r = await fetch(url, { headers, cache: "no-cache" });
   } catch {
     throw Error("Could not reach the chess site. Check your connection and try again.");
   }

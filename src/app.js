@@ -91,7 +91,7 @@ function forget(a) {
 /* ---------- automatic import (standalone copy only: claude.ai pages can't reach other sites) ---------- */
 let syncing = false, again = false, lastSync = 0;
 async function get(url, headers) {
-  let r; try { r = await fetch(url, { headers }); } catch { throw Error('Could not reach the chess site. Check your connection and try again.'); }
+  let r; try { r = await fetch(url, { headers, cache: 'no-cache' }); } catch { throw Error('Could not reach the chess site. Check your connection and try again.'); }
   if (r.status === 404) throw Object.assign(Error('No player with that username was found.'), { none: true });
   if (r.status === 429) throw Error('The chess site is busy. Wait a minute and try again.');
   if (!r.ok) throw Error(`The chess site answered with an error (${r.status}).`);
