@@ -119,7 +119,7 @@ async function sync(older) {
       const seen = new Set(all.filter(g => g.own.includes(id)).map(g => g.link)); // no need to read these again
       for (const m of [...want].reverse()) { // one at a time: chess.com turns away parallel requests
         if (!older) say(`Loading ${m.replace('/', '-')}…`); let g; try { g = (await (await get(base + m + fresh(m))).json()).games; } catch (e) { if (e.none && st.to) continue; throw e; }
-        n += await add(g.filter(x => x.pgn && x.rules === 'chess' && !seen.has(x.url)).map(x => x.pgn).join('\n\n'), id);
+        n += await add(g.filter(x => x.pgn && x.rules === 'chess' && !seen.has(/\[Link "([^"]+)"\]/.exec(x.pgn)?.[1])).map(x => x.pgn).join('\n\n'), id);
       }
       if (want.length) { st.from = [st.from, ...want].filter(Boolean).sort()[0]; st.to = [st.to, ...want].filter(Boolean).sort().at(-1); }
     } else {

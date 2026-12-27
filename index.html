@@ -4290,7 +4290,7 @@ async function sync(older) {
           if (e.none && st.to) continue;
           throw e;
         }
-        n += await add(g.filter((x) => x.pgn && x.rules === "chess" && !seen.has(x.url)).map((x) => x.pgn).join("\n\n"), id);
+        n += await add(g.filter((x) => x.pgn && x.rules === "chess" && !seen.has(/\[Link "([^"]+)"\]/.exec(x.pgn)?.[1])).map((x) => x.pgn).join("\n\n"), id);
       }
       if (want.length) {
         st.from = [st.from, ...want].filter(Boolean).sort()[0];
