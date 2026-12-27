@@ -42,21 +42,9 @@ $('own').onclick = () => { go('games'); scrollTo(0, 0); };
 // Correspondence games can run for weeks, so games are ordered and dated by when they ended.
 const when = g => g.end || `${g.date} ${g.time}`, newest = (a, b) => when(b).localeCompare(when(a));
 const pace = tc => { const d = /^1\/(\d+)$/.exec(tc || ''); return d ? (n => n === 1 ? '1 day a move' : n + ' days a move')(Math.round(d[1] / 86400)) : ''; };
-const opponent = g => { const s = mine(g); return s === 'w' ? g.b : s === 'b' ? g.w : ''; };
-let friends = store.get('friends', []), onlyFriends = false;
-const isFriend = n => !!n && friends.some(f => f.toLowerCase() === n.toLowerCase());
-function drawFriends() {
-  $('fa').setAttribute('aria-pressed', !onlyFriends); $('fr').setAttribute('aria-pressed', onlyFriends); $('fe').hidden = !onlyFriends;
-  if ($('fp').hidden) return; const c = {}; games.forEach(g => { const o = opponent(g); if (o) c[o] = (c[o] || 0) + 1; });
-  $('fc').innerHTML = friends.map(f => `<button class="go" data-off="${esc(f)}" aria-label="Remove ${esc(f)} from friends">${esc(f)} ✕</button>`).join('');
-  const top = Object.entries(c).filter(([n]) => !isFriend(n)).sort((a, b) => b[1] - a[1]).slice(0, 12);
-  $('fo').innerHTML = top.map(([n, k]) => `<button data-add="${esc(n)}">${esc(n)} (${k})</button>`).join(''); $('fh').hidden = !top.length;
-}
-function setFriends(list) { friends = list; store.set('friends', friends); limit = PAGE; drawGames(); }
-const addFriend = n => { n = n.trim(); if (n && !isFriend(n)) setFriends([...friends, n]); };
 // Games still being played: listed only. Engine help during a game breaks chess.com's fair play rules, so there is no review.
 function drawLive() {
-  const list = sample || !player ? [] : (store.get('live', {})[idOf(player)] || []).filter(x => (!onlyFriends || isFriend(opponent(x))) && [x.w, x.b, x.on].join(' ').toLowerCase().includes($('q').value.toLowerCase())).sort((a, b) => (b.turn === mine(b)) - (a.turn === mine(a)));
+  const list = sample || !player ? [] : (store.get('live', {})[idOf(player)] || []).filter(x => [x.w, x.b, x.on].join(' ').toLowerCase().includes($('q').value.toLowerCase())).sort((a, b) => (b.turn === mine(b)) - (a.turn === mine(a)));
   $('lv').innerHTML = !list.length ? '' : `<h3>In progress</h3><p class="mute">You can review these once they end.</p>` + list.slice(0, liveAll ? undefined : 3).map(x => `<a class="g" href="${esc(x.link)}" target="_blank" rel="noopener"><span class="who">${esc(x.w)} vs ${esc(x.b)}</span><span class="res ${x.turn === mine(x) ? 'go2' : ''}">${x.turn === mine(x) ? 'Your move' : 'Their move'}</span><span class="mute" style="grid-column:1/-1">${esc([x.on, pace(x.tc)].filter(Boolean).join(' · '))}</span></a>`).join('') + (list.length > 3 ? `<button id="lm" style="width:100%">${liveAll ? 'Show fewer' : `Show all ${list.length} in progress`}</button>` : '');
 }
 let liveAll = false; $('lv').onclick = e => { if (e.target.id === 'lm') { liveAll = !liveAll; drawLive(); } };
@@ -71,19 +59,13 @@ function drawGames() {
   $('gh').textContent = sample ? 'Three famous games to try' : n + (n === 1 ? ' game' : ' games');
   $('gs').textContent = sample ? 'These samples disappear when you add your own.' : full || `${done} reviewed`;
   $('q').hidden = sample; 
-  const q = $('q').value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => (!onlyFriends || isFriend(opponent(g))) && (!q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(' ').toLowerCase().includes(q)));
-  document.querySelector('.fl').hidden = sample; if (sample) onlyFriends = false; if (sample || !onlyFriends) $('fp').hidden = true; drawFriends(); drawLive();
-  if (onlyFriends) $('gh').textContent = `${hit.length} ${hit.length === 1 ? 'game' : 'games'} with friends`;
-  $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || `<p>${q ? 'No games match that search.' : onlyFriends ? friends.length ? 'No games with these friends yet.' : 'Add a friend above to see your games together.' : 'No games yet for this player.'}</p>`;
-  $('more').hidden = hit.length <= limit; $('so').hidden = sample || !player || !!q || onlyFriends || hit.length > limit || !store.get('sync', {})[idOf(player)]?.more;
+  const q = $('q').value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(' ').toLowerCase().includes(q));
+  drawLive();
+  $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || `<p>${q ? 'No games match that search.' : 'No games yet for this player.'}</p>`;
+  $('more').hidden = hit.length <= limit; $('so').hidden = sample || !player || !!q || hit.length > limit || !store.get('sync', {})[idOf(player)]?.more;
 }
 $('gl').onclick = $('ol').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { open(games[b.dataset.i]); go('review'); scrollTo(0, 0); } };
 $('more').onclick = () => { limit += PAGE; drawGames(); };
-$('fa').onclick = () => { onlyFriends = false; limit = PAGE; drawGames(); };
-$('fr').onclick = () => { onlyFriends = true; $('fp').hidden = friends.length > 0; $('fe').textContent = $('fp').hidden ? 'Edit friends' : 'Done'; limit = PAGE; drawGames(); };
-$('fe').onclick = () => { $('fp').hidden = !$('fp').hidden; $('fe').textContent = $('fp').hidden ? 'Edit friends' : 'Done'; drawFriends(); };
-$('fb').onclick = () => { addFriend($('fn').value); $('fn').value = ''; }; $('fn').onkeydown = e => { if (e.key === 'Enter') $('fb').click(); };
-$('fp').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.add) addFriend(b.dataset.add); if (b?.dataset.off) setFriends(friends.filter(f => f !== b.dataset.off)); });
 $('q').oninput = () => { limit = PAGE; drawGames(); };
 async function add(text, id) {
   await ready; const parts = split(text), have = new Map(all.map(g => [g.id, g])), fresh = []; let n = 0, dated = false;
