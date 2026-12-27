@@ -96,9 +96,9 @@ main{padding-block:20px 48px}
 <div class="sheet" id="sh-moves"><div class="shh"><h2>Moves</h2><button data-close>Close</button></div><div id="mv"></div></div>
 <div class="sheet" id="sh-acc"><div class="shh"><h2>Accuracy</h2><button data-close>Close</button></div><table class="acc" id="acc"></table><svg id="gr" role="img" aria-label="Evaluation graph"></svg><div class="op" id="op"></div><div id="again"></div><p class="mute" id="meta"></p></div></div></div></section>
 <style>
-.add{display:grid;gap:12px;background:var(--soft);border-radius:16px;padding:18px;margin-block:0 26px}.add button:not(.go){background:var(--bg)}
+.add{display:grid;gap:7px;background:var(--soft);border-radius:12px;padding:10px;margin-block:0 18px}.im{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}.im select{padding-inline:8px 4px}.im button{padding-inline:14px}#sm{font-size:14px;line-height:18px}#sm:empty{display:none}.add button:not(.go){background:var(--bg)}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 130px}
-#sl{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.chip{display:flex;max-width:100%;background:var(--bg);border-radius:10px;overflow:hidden}#sl .chip button{background:none;border-radius:0;overflow-wrap:anywhere;text-align:left}.chip button+button{padding:8px 12px;color:var(--mute)}.chip.on{background:var(--act);color:var(--acti)}#sl .chip.on button{color:inherit}
+#sl{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#sl .chip{flex:none}#sl .chip button{min-height:38px;padding-block:4px;font-size:15px}.chip{display:flex;max-width:100%;background:var(--bg);border-radius:10px;overflow:hidden}#sl .chip button{background:none;border-radius:0;overflow-wrap:anywhere;text-align:left}.chip button+button{padding:8px 12px;color:var(--mute)}.chip.on{background:var(--act);color:var(--acti)}#sl .chip.on button{color:inherit}
 .bar2{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.bar2>*{flex:1 1 150px;width:auto}
 .g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:none;border-top:1px solid var(--line);border-radius:0;padding:14px 4px;font-weight:400;align-items:start}
 .g:hover{background:var(--soft)}.g .who{font-weight:800}.g .o{grid-column:1/-1;display:grid;grid-template-columns:52px minmax(0,1fr);font-size:15px;gap:0 8px}.g .o span{color:var(--mute)}
@@ -109,10 +109,9 @@ main{padding-block:20px 48px}
 .ob p{display:flex;justify-content:space-between;gap:12px}.stk{display:flex;height:12px;border-radius:4px;overflow:hidden;margin-top:6px;background:var(--line)}.stk i{display:block}
 </style>
 <section id="v-games" hidden>
-<div class="add" id="auto" hidden><h2>Import your games</h2><p>Enter your username once. New games load each time you open this page.</p>
-<div class="row"><select id="ss" aria-label="Chess site"><option value="chess">Chess.com</option><option value="lichess">Lichess</option></select><input id="su" placeholder="Your username" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your username"></div>
-<div class="row"><button class="go" id="sb">Get my games</button><button id="so" hidden>Load older games</button></div><div id="sr" hidden><p class="mute">Showing games for</p><div id="sl"></div></div><p id="sm" role="status"></p></div>
-<h2 id="gh"></h2><p class="mute" id="gs"></p><div class="bar2"><input id="q" type="search" placeholder="Search player or opening" aria-label="Search games"></div><div id="gl"></div><button id="more" style="width:100%">Show more</button></section>
+<div class="add" id="auto" hidden><div class="im"><select id="ss" aria-label="Chess site"><option value="chess">Chess.com</option><option value="lichess">Lichess</option></select><input id="su" placeholder="Username" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your username"><button class="go" id="sb" aria-label="Get games">Get</button></div>
+<div id="sr" hidden><div id="sl" role="group" aria-label="Showing games for"></div></div><p id="sm" role="status"></p></div>
+<h2 id="gh"></h2><p class="mute" id="gs"></p><div class="bar2"><input id="q" type="search" placeholder="Search player or opening" aria-label="Search games"></div><div id="gl"></div><button id="more" style="width:100%">Show more</button><button id="so" style="width:100%" hidden>Load older games</button></section>
 <section id="v-openings" hidden><button id="ok" hidden>← All openings</button><h2 id="oh"></h2><p class="mute" id="os"></p><div class="two" id="ot"></div><div id="ol"></div><button id="om" style="width:100%" hidden>Show more</button></section>
 <div id="chat" role="dialog" aria-label="Ask AI" hidden><div class="ch"><b id="ct"></b><button id="cp" aria-label="Previous move">◀&#xFE0E;</button><button id="cn" aria-label="Next move">▶&#xFE0E;</button><button id="ch" aria-label="Expand chat">Expand</button><button id="cg">Settings</button><button id="cx" aria-label="Close chat">✕</button></div>
 <div id="cs" hidden><p><b>Connect Google Gemini</b></p><p>The AI uses your own free Google key. Create one, copy it, then come back and paste it below. You only do this once in this browser.</p><a class="btn go" id="cl" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key from Google</a>
@@ -4050,6 +4049,7 @@ function drawGames() {
   const q = $("q").value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(" ").toLowerCase().includes(q));
   $("gl").innerHTML = hit.slice(0, limit).map(row).join("") || `<p>${q ? "No games match that search." : "No games yet for this player."}</p>`;
   $("more").hidden = hit.length <= limit;
+  $("so").hidden = sample || !player || !!q || hit.length > limit || !store.get("sync", {})[idOf(player)]?.more;
 }
 $("gl").onclick = $("ol").onclick = (e) => {
   const b = e.target.closest("[data-i]");
@@ -4132,7 +4132,6 @@ function usePlayer(a) {
   store.set("acct", a);
   $("ss").value = a.site;
   $("su").value = a.u;
-  $("so").hidden = !store.get("sync", {})[idOf(a)]?.more;
   drawAccounts();
   if (changed) showPlayer();
 }
@@ -4155,7 +4154,6 @@ function forget(a) {
   if (rest.length) usePlayer(rest[0]);
   else {
     $("su").value = "";
-    $("so").hidden = true;
     drawAccounts();
     showPlayer();
   }
@@ -4188,7 +4186,8 @@ async function sync(older) {
   };
   syncing = true;
   $("sb").disabled = $("so").disabled = true;
-  let n = 0;
+  let n = 0, failed = false;
+  if (older) $("so").textContent = "Loading older games…";
   if (known) usePlayer(known);
   try {
     say("Checking for new games…");
@@ -4225,11 +4224,13 @@ async function sync(older) {
     lastSync = Date.now();
     say(n ? `Added ${n} new ${n === 1 ? "game" : "games"}.` : older ? "No older games found." : "You’re up to date.");
   } catch (e) {
+    failed = true;
     say(e.message, true);
   }
+  $("so").textContent = older && failed ? "Couldn’t load older games. Try again" : "Load older games";
+  if (older && n) limit += PAGE;
   syncing = false;
   $("sb").disabled = $("so").disabled = false;
-  if (player && idOf(player) === id) $("so").hidden = !st.more;
   if (view === "games") drawGames();
   if (again) {
     again = false;
@@ -4242,7 +4243,9 @@ var asking = null;
 function drawAccounts() {
   const list = accounts();
   $("sr").hidden = !list.length;
-  $("sl").innerHTML = list.map((a, i) => `<span class="chip${same(a, player) ? " on" : ""}"><button data-use="${i}" aria-pressed="${!!same(a, player)}">${esc(a.u)} · ${a.site === "chess" ? "Chess.com" : "Lichess"}</button><button data-del="${i}" aria-label="Remove ${esc(a.u)} and their games">${same(a, asking) ? "Remove?" : "✕"}</button></span>`).join("");
+  $("sl").innerHTML = list.map((a, i) => `<span class="chip${same(a, player) ? " on" : ""}"><button data-use="${i}" aria-pressed="${!!same(a, player)}">${esc(a.u)}${list.some((x) => x !== a && x.u.toLowerCase() === a.u.toLowerCase()) ? ` · ${a.site === "chess" ? "Chess.com" : "Lichess"}` : ""}</button><button data-del="${i}" aria-label="Remove ${esc(a.u)} and their games">${same(a, asking) ? "Remove?" : "✕"}</button></span>`).join("");
+  const on = $("sl").querySelector(".on");
+  if (on) $("sl").scrollLeft = on.offsetLeft - $("sl").offsetLeft - 20;
 }
 $("sl").onclick = (e) => {
   const b = e.target.closest("button");

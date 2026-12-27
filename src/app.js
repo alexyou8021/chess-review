@@ -51,7 +51,7 @@ function drawGames() {
   $('q').hidden = sample; 
   const q = $('q').value.toLowerCase(), hit = games.map((g, i) => [g, i]).filter(([g]) => !q || [g.w, g.b, g.ow, g.ob, g.on, g.eco].join(' ').toLowerCase().includes(q));
   $('gl').innerHTML = hit.slice(0, limit).map(row).join('') || `<p>${q ? 'No games match that search.' : 'No games yet for this player.'}</p>`;
-  $('more').hidden = hit.length <= limit;
+  $('more').hidden = hit.length <= limit; $('so').hidden = sample || !player || !!q || hit.length > limit || !store.get('sync', {})[idOf(player)]?.more;
 }
 $('gl').onclick = $('ol').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { open(games[b.dataset.i]); go('review'); scrollTo(0, 0); } };
 $('more').onclick = () => { limit += PAGE; drawGames(); };
@@ -78,13 +78,13 @@ function showPlayer() {
 function usePlayer(a) {
   const changed = !player || idOf(player) !== idOf(a); if (changed) { limit = PAGE; picked = null; $('q').value = ''; }
   player = a; const list = accounts(); store.set('accts', list.some(x => same(x, a)) ? list : [...list, a]); store.set('acct', a);
-  $('ss').value = a.site; $('su').value = a.u; $('so').hidden = !store.get('sync', {})[idOf(a)]?.more; drawAccounts(); if (changed) showPlayer();
+  $('ss').value = a.site; $('su').value = a.u; drawAccounts(); if (changed) showPlayer();
 }
 function forget(a) {
   const id = idOf(a), rest = accounts().filter(x => !same(x, a)), st = store.get('sync', {}); delete st[id]; store.set('sync', st); store.set('accts', rest);
   all.forEach(g => { g.own = g.own.filter(x => x !== id); }); all = all.filter(g => g.own.length); save(); $('sm').textContent = '';
   if (!same(a, player)) return drawAccounts();
-  if (busy) halt(); player = null; cur = null; store.set('acct', null); if (rest.length) usePlayer(rest[0]); else { $('su').value = ''; $('so').hidden = true; drawAccounts(); showPlayer(); }
+  if (busy) halt(); player = null; cur = null; store.set('acct', null); if (rest.length) usePlayer(rest[0]); else { $('su').value = ''; drawAccounts(); showPlayer(); }
 }
 
 /* ---------- automatic import (standalone copy only: claude.ai pages can't reach other sites) ---------- */
@@ -99,7 +99,7 @@ async function get(url, headers) {
 async function sync(older) {
   const u = $('su').value.trim(), site = $('ss').value; if (!u) return; if (syncing) { again = !older; return; }
   const known = accounts().find(a => same(a, { site, u })), who = known || { site, u }, id = idOf(who), st = store.get('sync', {})[id] || {}, say = (t, bad) => { $('sm').textContent = t; $('sm').className = bad ? 'err' : ''; };
-  syncing = true; $('sb').disabled = $('so').disabled = true; let n = 0; if (known) usePlayer(known);
+  syncing = true; $('sb').disabled = $('so').disabled = true; let n = 0, failed = false; if (older) $('so').textContent = 'Loading older games…'; if (known) usePlayer(known);
   try {
     say('Checking for new games…');
     if (site === 'chess') {
@@ -120,8 +120,9 @@ async function sync(older) {
     }
     if (accounts().some(a => same(a, who))) store.set('sync', { ...store.get('sync', {}), [id]: st }); lastSync = Date.now();
     say(n ? `Added ${n} new ${n === 1 ? 'game' : 'games'}.` : older ? 'No older games found.' : 'You’re up to date.');
-  } catch (e) { say(e.message, true); }
-  syncing = false; $('sb').disabled = $('so').disabled = false; if (player && idOf(player) === id) $('so').hidden = !st.more; if (view === 'games') drawGames();
+  } catch (e) { failed = true; say(e.message, true); }
+  $('so').textContent = older && failed ? 'Couldn’t load older games. Try again' : 'Load older games'; if (older && n) limit += PAGE;
+  syncing = false; $('sb').disabled = $('so').disabled = false; if (view === 'games') drawGames();
   if (again) { again = false; sync(); }
 }
 const same = (a, b) => a && b && a.site === b.site && a.u.toLowerCase() === b.u.toLowerCase();
@@ -129,7 +130,8 @@ const accounts = () => store.get('accts', []);
 let asking = null;
 function drawAccounts() {
   const list = accounts(); $('sr').hidden = !list.length;
-  $('sl').innerHTML = list.map((a, i) => `<span class="chip${same(a, player) ? ' on' : ''}"><button data-use="${i}" aria-pressed="${!!same(a, player)}">${esc(a.u)} · ${a.site === 'chess' ? 'Chess.com' : 'Lichess'}</button><button data-del="${i}" aria-label="Remove ${esc(a.u)} and their games">${same(a, asking) ? 'Remove?' : '✕'}</button></span>`).join('');
+  $('sl').innerHTML = list.map((a, i) => `<span class="chip${same(a, player) ? ' on' : ''}"><button data-use="${i}" aria-pressed="${!!same(a, player)}">${esc(a.u)}${list.some(x => x !== a && x.u.toLowerCase() === a.u.toLowerCase()) ? ` · ${a.site === 'chess' ? 'Chess.com' : 'Lichess'}` : ''}</button><button data-del="${i}" aria-label="Remove ${esc(a.u)} and their games">${same(a, asking) ? 'Remove?' : '✕'}</button></span>`).join('');
+  const on = $('sl').querySelector('.on'); if (on) $('sl').scrollLeft = on.offsetLeft - $('sl').offsetLeft - 20;
 }
 $('sl').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const a = accounts()[b.dataset.use ?? b.dataset.del];
