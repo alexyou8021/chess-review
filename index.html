@@ -123,7 +123,7 @@ details.add>*+*{margin-top:12px}.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{
 <div id="chat" role="dialog" aria-label="Ask AI" hidden><div class="ch"><b id="ct"></b><button id="cp" aria-label="Previous move">◀&#xFE0E;</button><button id="cn" aria-label="Next move">▶&#xFE0E;</button><button id="ch" aria-label="Expand chat">Expand</button><button id="cg">Settings</button><button id="cx" aria-label="Close chat">✕</button></div>
 <div id="cs" hidden><p><b>Connect Google Gemini</b></p><p>The AI uses your own free Google key. Create one, copy it, then come back and paste it below. You only do this once in this browser.</p><a class="btn go" id="cl" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key from Google</a>
 <label for="ck">Gemini key<input id="ck" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label><button class="go" id="cv">Save key</button><p id="ce" role="status"></p>
-<label for="cq">Answers<select id="cq"><option value="fast">Faster, with a higher free limit</option><option value="smart">More thorough, with a low free limit</option></select></label><button id="cd" hidden>Remove key</button>
+<button id="cd" hidden>Remove key</button>
 <p class="mute">Your key is saved in this browser and sent only to Google. Google may use free-tier questions to improve its products.</p></div>
 <div id="cm" aria-live="polite"></div><form id="cf"><textarea id="ci" rows="1" placeholder="Ask about this move" aria-label="Your question"></textarea><button class="go" id="cb">Send</button></form></div>
 <p class="mute" id="foot" style="margin-top:36px">Games stay in this browser. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish 19 lite</a> (GPLv3). Openings: <a href="https://github.com/lichess-org/chess-openings">Lichess</a>. Pieces: Colin M.L. Burnett. Not affiliated with chess.com.</p>
@@ -3831,7 +3831,7 @@ function read({ h, t }, book2) {
 
 // src/chat.js
 var API = "https://generativelanguage.googleapis.com/v1beta/";
-var MODELS = { fast: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"], smart: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"] };
+var MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
 var RULES = `You are a friendly, clear chess coach inside a game review app. The player is looking at one move and wants to understand the why behind moves and ratings.
 Rules:
 - The <facts> JSON and tool results come from Stockfish and are the truth. Never contradict them, and never state an evaluation or a forced line that isn't in them.
@@ -3920,7 +3920,7 @@ async function testKey(key2) {
   if (r.ok) return;
   throw Error([400, 401, 403].includes(r.status) ? "Google didn’t accept that key. Copy the whole key and try again." : `Google answered with an error (${r.status}). Try again in a minute.`);
 }
-async function ask({ key: key2, mode, ctx, history: history2, question, score: score2, status }) {
+async function ask({ key: key2, ctx, history: history2, question, score: score2, status }) {
   status("Checking with Stockfish…");
   const before = ctx.evalBefore || await score2(ctx.before, 25e4, true), after = ctx.evalAfter || await score2(ctx.after, 25e4, true);
   const facts = {
@@ -3937,7 +3937,7 @@ ${question}` }] }];
     status("Thinking…");
     const body = { systemInstruction: { parts: [{ text: RULES }] }, contents, tools: [TOOL], generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } } };
     if (i >= 3) body.toolConfig = { functionCallingConfig: { mode: "NONE" } };
-    const c = await call(key2, body, MODELS[mode] || MODELS.fast), calls = i < 3 ? c.parts.filter((p) => p.functionCall) : [];
+    const c = await call(key2, body, MODELS), calls = i < 3 ? c.parts.filter((p) => p.functionCall) : [];
     if (!calls.length) {
       const t = c.parts.filter((p) => p.text && !p.thought).map((p) => p.text).join("").trim();
       if (!t) throw Error("The AI sent an empty answer. Try again.");
@@ -4764,7 +4764,6 @@ function settings(on) {
   $("ck").value = "";
   $("ck").placeholder = has ? "Key saved. Paste a new one to replace it" : "Paste your key";
   $("ce").textContent = "";
-  $("cq").value = store.get("gmode", "fast");
   $("cg").textContent = on && has ? "Back" : "Settings";
   if (!on) drawChat();
 }
@@ -4813,7 +4812,7 @@ async function send(q) {
   };
   let note;
   try {
-    const text = await ask({ key: store.get("gkey", ""), mode: store.get("gmode", "fast"), ctx: s, history: history2, question: q, score, status });
+    const text = await ask({ key: store.get("gkey", ""), ctx: s, history: history2, question: q, score, status });
     mineTalk.push({ role: "model", text, base });
   } catch (e) {
     mineTalk.pop();
@@ -4832,7 +4831,6 @@ $("cg").onclick = () => {
   if ($("cs").hidden) settings(true);
   else if (store.get("gkey", "")) settings(false);
 };
-$("cq").onchange = (e) => store.set("gmode", e.target.value);
 $("cd").onclick = () => {
   store.set("gkey", "");
   settings(true);

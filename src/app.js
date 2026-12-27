@@ -307,7 +307,7 @@ function drawChat(note) {
   showLatest(); $('cb').disabled = thinking;
 }
 function settings(on) {
-  const has = !!store.get('gkey', ''); $('cs').hidden = !on; $('cm').hidden = $('cf').hidden = on; $('cd').hidden = !has; $('ck').value = ''; $('ck').placeholder = has ? 'Key saved. Paste a new one to replace it' : 'Paste your key'; $('ce').textContent = ''; $('cq').value = store.get('gmode', 'fast'); $('cg').textContent = on && has ? 'Back' : 'Settings';
+  const has = !!store.get('gkey', ''); $('cs').hidden = !on; $('cm').hidden = $('cf').hidden = on; $('cd').hidden = !has; $('ck').value = ''; $('ck').placeholder = has ? 'Key saved. Paste a new one to replace it' : 'Paste your key'; $('ce').textContent = ''; $('cg').textContent = on && has ? 'Back' : 'Settings';
   if (!on) drawChat();
 }
 function openChat() { closeSheets(); if (talkOf !== cur) { talk = []; talkOf = cur; } $('chat').hidden = false; document.documentElement.classList.add('chatting'); grow(false); settings(!store.get('gkey', '')); chatTitle(); }
@@ -324,13 +324,13 @@ async function send(q) {
   q = q.trim().slice(0, 1000); if (!q || thinking) return; const g = cur, s = subject(), base = { before: s.before, after: s.after, at: s.at, game: g }, mineTalk = talk;
   const history = talk.map(m => ({ role: m.role, text: m.role === 'user' ? `(About ${m.about}) ${m.text}` : m.text })); talk.push({ role: 'user', text: q, about: s.label }); thinking = true; $('ci').value = '';
   const status = t => { if (talk === mineTalk) drawChat({ text: t }); }; let note;
-  try { const text = await ask({ key: store.get('gkey', ''), mode: store.get('gmode', 'fast'), ctx: s, history, question: q, score, status }); mineTalk.push({ role: 'model', text, base }); }
+  try { const text = await ask({ key: store.get('gkey', ''), ctx: s, history, question: q, score, status }); mineTalk.push({ role: 'model', text, base }); }
   catch (e) { mineTalk.pop(); $('ci').value = q; note = { text: e.message, bad: true }; }
   thinking = false; if (talk === mineTalk) drawChat(note);
 }
 $('c-ai').onclick = openChat; $('ch').onclick = () => grow(!big); $('cx').onclick = closeChat; $('cp').onclick = () => step(-1); $('cn').onclick = () => step(1);
 $('cg').onclick = () => { if ($('cs').hidden) settings(true); else if (store.get('gkey', '')) settings(false); };
-$('cq').onchange = e => store.set('gmode', e.target.value); $('cd').onclick = () => { store.set('gkey', ''); settings(true); $('ce').textContent = 'Key removed.'; };
+$('cd').onclick = () => { store.set('gkey', ''); settings(true); $('ce').textContent = 'Key removed.'; };
 $('cv').onclick = async () => {
   const k = $('ck').value.trim(), say = (t, bad) => { $('ce').textContent = t; $('ce').className = bad ? 'err' : ''; }; if (!k) return say('Paste your key first.', true); if (/[^\x21-\x7e]/.test(k)) return say('That doesn’t look like a key. Copy it again without spaces.', true);
   $('cv').disabled = true; say('Checking the key…'); try { await testKey(k); if (store.set('gkey', k)) settings(false); else say('This browser wouldn’t save the key. Check that it isn’t in private mode or out of storage.', true); } catch (e) { say(e.message, true); } $('cv').disabled = false;

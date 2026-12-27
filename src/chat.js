@@ -5,7 +5,7 @@ import { show, isMate } from './review.js';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
 // Tried in order: the next one is used if a model is busy, out of free quota or retired.
-const MODELS = { fast: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'], smart: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'] };
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 const RULES = `You are a friendly, clear chess coach inside a game review app. The player is looking at one move and wants to understand the why behind moves and ratings.
 Rules:
 - The <facts> JSON and tool results come from Stockfish and are the truth. Never contradict them, and never state an evaluation or a forced line that isn't in them.
@@ -61,7 +61,7 @@ export async function testKey(key) {
 }
 
 // history: [{ role, text }] of earlier turns. status(text) reports progress.
-export async function ask({ key, mode, ctx, history, question, score, status }) {
+export async function ask({ key, ctx, history, question, score, status }) {
   status('Checking with Stockfish…');
   const before = ctx.evalBefore || await score(ctx.before, 250000, true), after = ctx.evalAfter || await score(ctx.after, 250000, true);
   const facts = { ...ctx.info, moveBeingDiscussed: ctx.san || 'none yet (start of the game)', before: { fen: ctx.before, sideToMove: ctx.before.split(' ')[1] === 'w' ? 'White' : 'Black', pieces: pieces(ctx.before), ...engine(ctx.before, before) },
@@ -71,7 +71,7 @@ export async function ask({ key, mode, ctx, history, question, score, status }) 
     status('Thinking…');
     const body = { systemInstruction: { parts: [{ text: RULES }] }, contents, tools: [TOOL], generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'LOW' } } };
     if (i >= 3) body.toolConfig = { functionCallingConfig: { mode: 'NONE' } };
-    const c = await call(key, body, MODELS[mode] || MODELS.fast), calls = i < 3 ? c.parts.filter(p => p.functionCall) : [];
+    const c = await call(key, body, MODELS), calls = i < 3 ? c.parts.filter(p => p.functionCall) : [];
     if (!calls.length) { const t = c.parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim(); if (!t) throw Error('The AI sent an empty answer. Try again.'); return t; }
     contents.push({ role: 'model', parts: c.parts }); const parts = [];
     for (const { functionCall: f } of calls) {
