@@ -35,7 +35,7 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 </style></head><body>
 <style>
 .top{background:var(--blue);color:#fff}.top .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding-block:14px 0}
-nav{display:flex;gap:4px}nav button{background:none;color:#cfd9fb;border-radius:10px 10px 0 0}nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav{display:flex;gap:4px}nav button{padding-inline:clamp(9px,2.8vw,16px);background:none;color:#cfd9fb;border-radius:10px 10px 0 0}nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 main{padding-block:20px 48px}
 #rev{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 @media(min-width:860px) and (min-height:501px){#c-moves,#c-acc,.sheet:not(.modal) .shh button{display:none}#rev{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:32px}}
@@ -45,7 +45,7 @@ main{padding-block:20px 48px}
 #bar span{position:absolute;inset-inline:0;text-align:center;font-size:13px;line-height:18px;font-weight:600;letter-spacing:-.5px}
 #bd{position:relative;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:4px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #bd div{position:relative;background-size:cover}#bd .l{background-color:#e6ecfa}#bd .d{background-color:#6d8bc9}#bd .hl{box-shadow:inset 0 0 0 99px #ffd23f73}#bd .sel{box-shadow:inset 0 0 0 99px #ffd23fb3}
-#bd .p{position:absolute;inset:0;background-size:cover}#bd .dot::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#0f1a3d80}
+#bd .p{position:absolute;inset:0;background-size:cover}#bd .hint{box-shadow:inset 0 0 0 4px #ffd23f}#bd .dot::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#0f1a3d80}
 #bd small{position:absolute;font-size:11px;font-weight:600;color:#1c3480;line-height:1;pointer-events:none}#bd .d small{color:#fff}.fl{right:2px;bottom:2px}.rk{left:2px;top:2px}
 #bd svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .bdg{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;font-size:13px;width:24px;height:24px;flex:none;line-height:1}
@@ -89,7 +89,7 @@ main{padding-block:20px 48px}
 #cs{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:14px;display:grid;gap:12px;align-content:start}#cs label{font-weight:600;display:grid;gap:6px}
 @media(max-width:859.98px),(max-height:500.98px){.rv.chatting .top,.rv.chatting .pl{display:none}#chat{left:0;right:0;width:auto;height:auto;bottom:0;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 -4px 16px #0003}#ch{display:inline-flex}.ch{gap:4px;padding:6px 8px}.ch button{padding:4px 8px;min-height:38px;font-size:14px}#cm{padding:10px}}
 </style>
-<header class="top"><div class="in"><h1>Free chess game review</h1><nav role="tablist"><button id="t-games" role="tab">Games</button><button id="t-review" role="tab">Review</button><button id="t-openings" role="tab">Openings</button></nav></div></header>
+<header class="top"><div class="in"><h1>Free chess game review</h1><nav role="tablist"><button id="t-games" role="tab">Games</button><button id="t-review" role="tab">Review</button><button id="t-openings" role="tab">Openings</button><button id="t-recap" role="tab">Recap</button></nav></div></header>
 <main class="in">
 <section id="v-review" hidden><div id="smp" class="say" style="align-items:center;justify-content:space-between;margin-bottom:12px" hidden><span>This is a sample game.</span><button class="go" id="own" style="margin:0;background:var(--act)">Add your games</button></div><div id="rev"><div>
 <div class="pl"><b id="ptop"></b><span id="atop"></span></div>
@@ -128,6 +128,18 @@ a.g{display:grid;text-decoration:none;color:inherit}#lv h3{margin-bottom:2px}#lv
 <button id="cd" hidden>Remove key</button>
 <p class="mute">Your key is saved in this browser and sent only to Google. Google may use free-tier questions to improve its products.</p></div>
 <div id="cm" aria-live="polite"></div><form id="cf"><textarea id="ci" rows="1" placeholder="Ask about this move" aria-label="Your question"></textarea><button class="go" id="cb">Send</button></form></div>
+<style>
+#v-recap{display:grid;gap:14px}.per{display:flex;background:var(--soft);border-radius:12px;padding:4px}.per button{flex:1;background:none;min-height:42px}.per button[aria-pressed=true]{background:var(--act);color:var(--acti)}
+#rc{display:grid;gap:14px}@media(min-width:860px){#rc{grid-template-columns:1fr 1fr;align-items:start}#rc .wide{grid-column:1/-1}}
+.k{border-radius:18px;padding:20px;background:var(--soft)}.k h3{font-size:20px;line-height:1.15;margin-bottom:12px}.k p+p{margin-top:8px}
+.hero{background:var(--blue);color:#fff}.hero h2{font-size:clamp(30px,8.5vw,44px);line-height:1.02}.hero .big{font-size:clamp(64px,20vw,104px);font-weight:800;line-height:.95;color:#ffd23f;margin:10px 0 2px}.hero .stk{height:16px;background:#ffffff33;margin:14px 0 8px}
+.red{background:#8f1722;color:#fff}.red .go{background:#ffd23f;color:#0f1a3d}.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:center}
+.mini{position:relative;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:6px;overflow:hidden}.mini .l{background-color:#e6ecfa}.mini .d{background-color:#6d8bc9}.mini span{display:block;width:100%;height:100%;background-size:cover}.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.wy{display:block;width:100%;text-align:left;background:none;border-radius:0;padding:10px 0;font-weight:400;border-top:1px solid var(--line)}.wy .r{display:flex;justify-content:space-between;gap:12px}.wy .r span{flex:none}.wy .stk{height:10px}.gm{display:block;width:100%;text-align:left;font-weight:400;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px;font-size:15px;line-height:1.35}
+.vs{display:grid;grid-template-columns:86px minmax(0,1fr) 34px;gap:4px 10px;align-items:center;font-size:15px}.vs .stk{margin:0;height:14px}.vs+.vs{margin-top:14px}.vs b{text-align:right}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two2 .n{font-size:56px;font-weight:800;line-height:1}
+</style>
+<section id="v-recap" hidden><div class="per" role="group" aria-label="Period"><button data-days="1">Day</button><button data-days="7">Week</button><button data-days="30">Month</button></div><div id="rj"></div><div id="rc"></div></section>
 <p class="mute" id="foot" style="margin-top:36px">Games stay in this browser. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish 19 lite</a> (GPLv3). Openings: <a href="https://github.com/lichess-org/chess-openings">Lichess</a>. Pieces: Colin M.L. Burnett. Not affiliated with chess.com.</p>
 </main>
 <!-- Includes Stockfish.js 19 (GPLv3), https://github.com/nmrugg/stockfish.js -->
@@ -407,8 +419,8 @@ function peg$parse(input, options) {
   var peg$f9 = function(line2) {
     return line2;
   };
-  var peg$f10 = function(result, comment) {
-    return { result, comment };
+  var peg$f10 = function(result2, comment) {
+    return { result: result2, comment };
   };
   var peg$currPos = options.peg$currPos | 0;
   var peg$posDetailsCache = [{ line: 1, column: 1 }];
@@ -1369,12 +1381,12 @@ function xoroshiro128(state) {
   return function() {
     let s0 = BigInt(state & MASK64);
     let s1 = BigInt(state >> 64n & MASK64);
-    const result = wrappingMul(rotl(wrappingMul(s0, 5n), 7n), 9n);
+    const result2 = wrappingMul(rotl(wrappingMul(s0, 5n), 7n), 9n);
     s1 ^= s0;
     s0 = (rotl(s0, 24n) ^ s1 ^ s1 << 16n) & MASK64;
     s1 = rotl(s1, 37n);
     state = s1 << 64n | s0;
-    return result;
+    return result2;
   };
 }
 var rand = xoroshiro128(0xa187eb39cdcaed8f31c4b365b102e01en);
@@ -2709,7 +2721,7 @@ var Chess = class {
     return !this.isCheck() && this._moves().length === 0;
   }
   isInsufficientMaterial() {
-    const pieces2 = {
+    const pieces3 = {
       b: 0,
       n: 0,
       r: 0,
@@ -2728,7 +2740,7 @@ var Chess = class {
       }
       const piece = this._board[i];
       if (piece) {
-        pieces2[piece.type] = piece.type in pieces2 ? pieces2[piece.type] + 1 : 1;
+        pieces3[piece.type] = piece.type in pieces3 ? pieces3[piece.type] + 1 : 1;
         if (piece.type === BISHOP) {
           bishops.push(squareColor);
         }
@@ -2739,10 +2751,10 @@ var Chess = class {
       return true;
     } else if (
       // k vs. kn .... or .... k vs. kb
-      numPieces === 3 && (pieces2[BISHOP] === 1 || pieces2[KNIGHT] === 1)
+      numPieces === 3 && (pieces3[BISHOP] === 1 || pieces3[KNIGHT] === 1)
     ) {
       return true;
-    } else if (numPieces === pieces2[BISHOP] + 2) {
+    } else if (numPieces === pieces3[BISHOP] + 2) {
       let sum = 0;
       const len = bishops.length;
       for (let i = 0; i < len; i++) {
@@ -3077,16 +3089,16 @@ var Chess = class {
     return move;
   }
   pgn({ newline = "\n", maxWidth = 0 } = {}) {
-    const result = [];
+    const result2 = [];
     let headerExists = false;
     for (const i in this._header) {
       const headerTag = this._header[i];
       if (headerTag)
-        result.push(`[${i} "${this._header[i]}"]` + newline);
+        result2.push(`[${i} "${this._header[i]}"]` + newline);
       headerExists = true;
     }
     if (headerExists && this._history.length) {
-      result.push(newline);
+      result2.push(newline);
     }
     const appendComment = (moveString2) => {
       const comment = this._comments[this.fen()];
@@ -3128,11 +3140,11 @@ var Chess = class {
     }
     moves.push(this._header.Result || "*");
     if (maxWidth === 0) {
-      return result.join("") + moves.join(" ");
+      return result2.join("") + moves.join(" ");
     }
     const strip = function() {
-      if (result.length > 0 && result[result.length - 1] === " ") {
-        result.pop();
+      if (result2.length > 0 && result2[result2.length - 1] === " ") {
+        result2.pop();
         return true;
       }
       return false;
@@ -3146,12 +3158,12 @@ var Chess = class {
           while (strip()) {
             width--;
           }
-          result.push(newline);
+          result2.push(newline);
           width = 0;
         }
-        result.push(token);
+        result2.push(token);
         width += token.length;
-        result.push(" ");
+        result2.push(" ");
         width++;
       }
       if (strip()) {
@@ -3168,19 +3180,19 @@ var Chess = class {
         }
       }
       if (currentWidth + moves[i].length > maxWidth && i !== 0) {
-        if (result[result.length - 1] === " ") {
-          result.pop();
+        if (result2[result2.length - 1] === " ") {
+          result2.pop();
         }
-        result.push(newline);
+        result2.push(newline);
         currentWidth = 0;
       } else if (i !== 0) {
-        result.push(" ");
+        result2.push(" ");
         currentWidth++;
       }
-      result.push(moves[i]);
+      result2.push(moves[i]);
       currentWidth += moves[i].length;
     }
-    return result.join("");
+    return result2.join("");
   }
   /**
    * @deprecated Use `setHeader` and `getHeaders` instead. This method will return null header tags (which is not what you want)
@@ -3257,9 +3269,9 @@ var Chess = class {
       }
       node2 = node2.variations[0];
     }
-    const result = parsedPgn.result;
-    if (result && Object.keys(this._header).length && this._header["Result"] !== result) {
-      this.setHeader("Result", result);
+    const result2 = parsedPgn.result;
+    if (result2 && Object.keys(this._header).length && this._header["Result"] !== result2) {
+      this.setHeader("Result", result2);
     }
   }
   /*
@@ -3575,8 +3587,8 @@ var Chess = class {
       }
     }
     this._updateCastlingRights();
-    const result = this.getCastlingRights(color);
-    return (rights[KING] === void 0 || rights[KING] === result[KING]) && (rights[QUEEN] === void 0 || rights[QUEEN] === result[QUEEN]);
+    const result2 = this.getCastlingRights(color);
+    return (rights[KING] === void 0 || rights[KING] === result2[KING]) && (rights[QUEEN] === void 0 || rights[QUEEN] === result2[QUEEN]);
   }
   getCastlingRights(color) {
     return {
@@ -3851,6 +3863,9 @@ function read({ h, t }, book2) {
   };
   if (h.FEN && h.FEN !== START) g.fen = h.FEN;
   if (h.EndDate && /\d/.test(h.EndDate)) g.end = h.EndDate + " " + (h.EndTime || "").slice(0, 8);
+  g.term = h.Termination || "";
+  const clk = [...t.matchAll(/\[%clk (\d+):(\d+):(\d+)/g)].map((m) => m[1] * 3600 + m[2] * 60 + +m[3]);
+  if (clk.length === sans2.length && !/^1\//.test(g.tc || "")) g.clk = clk.join(",");
   g.id = [g.w, g.b, g.date, g.time, g.s].join("|");
   return g;
 }
@@ -3997,6 +4012,132 @@ var note = (name) => {
 };
 var names = Object.keys(NOTES);
 
+// src/recap.js
+var VERSION = 1;
+var at = (fen, sq) => {
+  let f = 0;
+  for (const c of fen.split("/")[8 - sq[1]].split(" ")[0]) {
+    if (/\d/.test(c)) f += +c;
+    else {
+      if (f === sq.charCodeAt(0) - 97) return c;
+      f++;
+    }
+    if (f > sq.charCodeAt(0) - 97) return "";
+  }
+  return "";
+};
+var pieces = (fen) => (fen.split(" ")[0].match(/[nbrq]/gi) || []).length;
+var forcing = (fen, uci2) => !!uci2 && (!!at(fen, uci2.slice(2, 4)) || !!uci2[4]);
+function phases(hist2) {
+  let early = hist2.length, late = hist2.length;
+  for (let i = 0; i < hist2.length; i++) {
+    const n = pieces(hist2[i].after);
+    if (early === hist2.length && (i >= 24 || n <= 10)) early = i;
+    if (n <= 6) {
+      late = i;
+      break;
+    }
+  }
+  return [Math.min(early, late), late];
+}
+function summarize(g, hist2, rated2) {
+  const [e, l] = phases(hist2), blank = () => ({ ph: [[0, 0], [0, 0], [0, 0]], tac: [0, 0], str: [0, 0], n: {} }), s = { w: blank(), b: blank() }, errs = [];
+  hist2.forEach((m, i) => {
+    const x = s[m.color], r = rated2[i], a = g.a[i], W = (v) => m.color === "w" ? win(v) : 100 - win(v), p = x.ph[i < e ? 0 : i < l ? 1 : 2];
+    x.n[r.k] = (x.n[r.k] || 0) + 1;
+    p[0] += r.acc;
+    p[1]++;
+    if (r.loss >= 10) errs.push([i + 1, Math.round(r.loss)]);
+    if (r.k === "book") return;
+    const retake = i && hist2[i - 1].to === m.to && m.captured, only = a[2] == null, gap = only ? 0 : W(a[0]) - W(a[2]), test = gap >= 10 && !retake;
+    const slip = r.loss >= 10 && (forcing(m.after, g.a[i + 1][1]) || forcing(m.before, a[1]));
+    if (test || slip) {
+      x.tac[1]++;
+      if (r.loss < 5) x.tac[0]++;
+    } else if (!only && !retake && !forcing(m.before, a[1])) {
+      x.str[0] += r.acc;
+      x.str[1]++;
+    }
+  });
+  for (const c of ["w", "b"]) {
+    s[c].ph = s[c].ph.map(([t, n]) => [Math.round(t), n]);
+    s[c].str[0] = Math.round(s[c].str[0]);
+  }
+  return { v: VERSION, e, l, w: s.w, b: s.b, errs };
+}
+var result = (g, me) => g.res.startsWith("1/2") ? "d" : g.res === "1-0" === (me === "w") ? "w" : "x";
+var REASONS = {
+  time: ["Ran out of time", "x"],
+  left: ["Left the game", "x"],
+  threw: ["Let a winning position slip", "x"],
+  behind: ["Fell behind early", "x"],
+  blunder: ["One costly mistake", "x"],
+  endx: ["Lost the endgame", "x"],
+  outplayed: ["Slowly outplayed", "x"],
+  clock: ["Won on the clock", "w"],
+  quit: ["Opponent left", "w"],
+  comeback: ["Came back from a lost position", "w"],
+  ahead: ["Got ahead early", "w"],
+  punished: ["Punished a mistake", "w"],
+  endw: ["Won the endgame", "w"],
+  steady: ["Steadily outplayed them", "w"],
+  slipped: ["Let a win slip to a draw", "d"],
+  saved: ["Saved a lost position", "d"],
+  even: ["Stayed level", "d"]
+};
+function reason(g, me) {
+  const s = g.sum, W = g.a.map((x) => me === "w" ? win(x[0]) : 100 - win(x[0])), n = W.length - 1, res = result(g, me), mover = (p) => p % 2 === 1 === !/ b /.test(g.fen || "") ? "w" : "b";
+  const before = W.slice(0, n), high = Math.max(...before.slice(8), 0), low = Math.min(...before.slice(8), 100), early = W[Math.min(s.e, n)], late = s.l < n ? W[s.l] : null, last = /#/.test(g.s.slice(-1)) ? W[n - 1] : W[n];
+  const biggest = (side2) => s.errs.filter(([p]) => mover(p) === side2).map(([p, loss]) => ({ p, loss, from: Math.round(W[p - 1]), to: Math.round(W[p]) }));
+  const top = (list) => list.sort((a, b) => b.loss - a.loss)[0], onTime = /time/i.test(g.term || ""), left = /abandon/i.test(g.term || "");
+  let why, t;
+  if (res === "x") {
+    t = top(biggest(me).filter((x) => x.from >= 35)) || top(biggest(me));
+    why = left ? "left" : onTime && last >= 30 ? "time" : high >= 80 ? "threw" : early <= 30 ? "behind" : t?.loss >= 20 ? "blunder" : late != null && late >= 40 ? "endx" : onTime ? "time" : "outplayed";
+    if (why === "threw") t = top(biggest(me).filter((x) => x.from >= 60)) || t;
+  } else if (res === "w") {
+    t = top(biggest(me === "w" ? "b" : "w").filter((x) => x.from <= 65)) || top(biggest(me === "w" ? "b" : "w"));
+    why = left ? "quit" : onTime && last <= 70 ? "clock" : low <= 20 ? "comeback" : early >= 70 ? "ahead" : t?.loss >= 20 ? "punished" : late != null && late <= 60 ? "endw" : "steady";
+  } else {
+    why = high >= 80 ? "slipped" : low <= 20 ? "saved" : "even";
+    t = top(biggest(why === "saved" ? me === "w" ? "b" : "w" : me));
+  }
+  return { why, ply: t?.p, loss: t?.loss, from: t?.from, to: t?.to };
+}
+function totals(list) {
+  const blank = () => ({ ph: [[0, 0], [0, 0], [0, 0]], tac: [0, 0], str: [0, 0], n: {} }), me = blank(), opp = blank(), whys = {}, errors = [];
+  let rushed = 0, clocked = 0;
+  const add2 = (t, x) => {
+    x.ph.forEach((p, i) => {
+      t.ph[i][0] += p[0];
+      t.ph[i][1] += p[1];
+    });
+    for (const k of ["tac", "str"]) {
+      t[k][0] += x[k][0];
+      t[k][1] += x[k][1];
+    }
+    for (const k in x.n) t.n[k] = (t.n[k] || 0) + x.n[k];
+  };
+  for (const [g, side2] of list) {
+    add2(me, g.sum[side2]);
+    add2(opp, g.sum[side2 === "w" ? "b" : "w"]);
+    const r = reason(g, side2);
+    (whys[r.why] ??= []).push({ g, side: side2, ...r });
+    const clk = g.clk?.split(",").map(Number), base = +(/^\d+/.exec(g.tc || "")?.[0] || 0), first = / b /.test(g.fen || "") ? "b" : "w";
+    for (const [p, loss] of g.sum.errs) {
+      if ((p % 2 === 1 ? first : first === "w" ? "b" : "w") !== side2) continue;
+      const W = (v) => side2 === "w" ? win(v) : 100 - win(v);
+      errors.push({ g, side: side2, ply: p, loss, from: Math.round(W(g.a[p - 1][0])), to: Math.round(W(g.a[p][0])) });
+      if (clk && base) {
+        clocked++;
+        if (clk[p - 1] <= Math.max(10, base * 0.1)) rushed++;
+      }
+    }
+  }
+  const avg = ([a, n]) => n ? Math.round(a / n) : null, view2 = (t) => ({ ph: t.ph.map(avg), moves: t.ph.map((p) => p[1]), tactics: t.tac[1] ? Math.round(t.tac[0] / t.tac[1] * 100) : null, tests: t.tac, strategy: avg(t.str), n: t.n });
+  return { me: view2(me), opp: view2(opp), whys, errors: errors.sort((a, b) => b.loss - a.loss), rushed, clocked };
+}
+
 // src/chat.js
 var API = "https://generativelanguage.googleapis.com/v1beta/";
 var MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
@@ -4018,7 +4159,7 @@ var TOOL = { functionDeclarations: [{
 }] };
 var signed = (s) => s == null ? null : isMate(s) ? (s < 0 ? "-" : "") + show(s) : show(s).replace("−", "-");
 var N = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
-function pieces(fen) {
+function pieces2(fen) {
   const o = { White: [], Black: [] };
   for (const r of new Chess(fen).board()) for (const p of r) if (p) o[p.color === "w" ? "White" : "Black"].push(`${N[p.type]} ${p.square}`);
   return { White: o.White.join(", "), Black: o.Black.join(", ") };
@@ -4094,8 +4235,8 @@ async function ask({ key: key2, ctx, history: history2, question, score: score2,
   const facts = {
     ...ctx.info,
     moveBeingDiscussed: ctx.san || "none yet (start of the game)",
-    before: { fen: ctx.before, sideToMove: ctx.before.split(" ")[1] === "w" ? "White" : "Black", pieces: pieces(ctx.before), ...engine(ctx.before, before) },
-    after: { fen: ctx.after, sideToMove: ctx.after.split(" ")[1] === "w" ? "White" : "Black", pieces: pieces(ctx.after), ...engine(ctx.after, after) },
+    before: { fen: ctx.before, sideToMove: ctx.before.split(" ")[1] === "w" ? "White" : "Black", pieces: pieces2(ctx.before), ...engine(ctx.before, before) },
+    after: { fen: ctx.after, sideToMove: ctx.after.split(" ")[1] === "w" ? "White" : "Black", pieces: pieces2(ctx.after), ...engine(ctx.after, after) },
     movesAskedAbout: await named(ctx, score2, question)
   };
   const contents = [...history2.slice(-8).map((m) => ({ role: m.role, parts: [{ text: m.text }] })), { role: "user", parts: [{ text: `<facts>${JSON.stringify(facts)}</facts>
@@ -4124,14 +4265,14 @@ ${question}` }] }];
 }
 
 // src/share.js
-var VERSION = 1;
+var VERSION2 = 1;
 var NONE = -32768;
 var uci = (m) => m.from + m.to + (m.promotion || "");
 var legal = (c) => c.moves({ verbose: true }).map(uci).sort();
 var pack = (s) => s == null ? NONE : isMate(s) ? Math.sign(s) * (32e3 - (1e5 - Math.abs(s))) : Math.max(-2e4, Math.min(2e4, s));
 var unpack = (v) => v === NONE ? null : Math.abs(v) > 31e3 ? Math.sign(v) * (1e5 - (32e3 - Math.abs(v))) : v;
 function encode(g, hist2, book2, ply2, side2) {
-  const head = new TextEncoder().encode(JSON.stringify([g.w, g.b, g.we || "", g.be || "", g.res, g.date, g.link || "", g.fen || ""])), out = [VERSION, side2 === "b" ? 1 : 0, ply2 >> 8, ply2 & 255, head.length >> 8, head.length & 255, ...head, hist2.length >> 8, hist2.length & 255];
+  const head = new TextEncoder().encode(JSON.stringify([g.w, g.b, g.we || "", g.be || "", g.res, g.date, g.link || "", g.fen || ""])), out = [VERSION2, side2 === "b" ? 1 : 0, ply2 >> 8, ply2 & 255, head.length >> 8, head.length & 255, ...head, hist2.length >> 8, hist2.length & 255];
   const put = (s) => {
     const v = pack(s) & 65535;
     out.push(v >> 8, v & 255);
@@ -4166,7 +4307,7 @@ function decode(text, book2) {
     const v = two();
     return unpack(v > 32767 ? v - 65536 : v);
   };
-  if (byte() !== VERSION) throw Error("unknown version");
+  if (byte() !== VERSION2) throw Error("unknown version");
   const pov = byte() ? "b" : "w", ply2 = two(), len = two(), [w, b, we, be, res, date, link, fen] = JSON.parse(new TextDecoder().decode(d.slice(p, p += len))).map(String), n = two();
   const c = new Chess(fen || void 0), sans2 = [], a = [], play = (t, i) => {
     const u = legal(t)[i];
@@ -4281,6 +4422,8 @@ var flip = false;
 var rated = null;
 var line = null;
 var sel = null;
+var retry = null;
+var practice = null;
 var busy = null;
 var stop = false;
 var save = () => {
@@ -4321,15 +4464,16 @@ function go(v) {
   if (v !== "review") closeChat();
   view = v;
   document.documentElement.classList.toggle("rv", v === "review");
-  for (const x of ["games", "review", "openings"]) {
+  for (const x of ["games", "review", "openings", "recap"]) {
     $("v-" + x).hidden = x !== v;
     $("t-" + x).setAttribute("aria-selected", x === v);
   }
   if (v === "games") drawGames();
   if (v === "openings") drawOpenings();
+  if (v === "recap") drawRecap();
   if (v === "review" && cur) draw();
 }
-for (const x of ["games", "review", "openings"]) $("t-" + x).onclick = () => {
+for (const x of ["games", "review", "openings", "recap"]) $("t-" + x).onclick = () => {
   go(x);
   scrollTo(0, 0);
 };
@@ -4408,8 +4552,10 @@ async function add(text, id) {
       dated = true;
     }
     if (old) {
-      if (g.end && !old.end) {
-        old.end = g.end;
+      if (!("term" in old) || g.end && !old.end) {
+        old.end ||= g.end;
+        old.term = g.term;
+        if (g.clk) old.clk = g.clk;
         dated = true;
       }
       if (!old.own.includes(id)) {
@@ -4449,10 +4595,12 @@ function showPlayer() {
   }
   if (view === "games") drawGames();
   if (view === "openings") drawOpenings();
+  if (view === "recap") drawRecap();
 }
 function usePlayer(a) {
   const changed = !player || idOf(player) !== idOf(a);
   if (changed) {
+    stopBatch();
     limit = PAGE;
     picked = null;
     $("q").value = "";
@@ -4571,7 +4719,7 @@ async function sync(older) {
       if (st.to && !older) {
         want = [];
         const now = /* @__PURE__ */ new Date(), end = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
-        let [y, m] = (st.v ? st.to : st.from || st.to).split("/").map(Number);
+        let [y, m] = (st.v === 3 ? st.to : st.from || st.to).split("/").map(Number);
         for (let k = ""; want.length < 24 && (k = `${y}/${String(m).padStart(2, "0")}`) <= end; m === 12 ? (y++, m = 1) : m++) want.push(k);
         if (!want.length) want.push(st.to);
       } else {
@@ -4580,7 +4728,7 @@ async function sync(older) {
         st.more = months.some((m) => m < (want[0] || st.from));
       }
       if (!known) usePlayer(who);
-      const seen = new Set(all.filter((g) => g.end && g.own.includes(id)).map((g) => g.link));
+      const seen = new Set(all.filter((g) => g.end && "term" in g && g.own.includes(id)).map((g) => g.link));
       for (const m of [...want].reverse()) {
         if (!older) say(`Loading ${m.replace("/", "-")}…`);
         let g;
@@ -4607,13 +4755,13 @@ async function sync(older) {
       } catch (e) {
         console.warn("ongoing games", e);
       }
-      st.v = 2;
+      st.v = 3;
       if (want.length) {
         st.from = [st.from, ...want].filter(Boolean).sort()[0];
         st.to = [st.to, ...want].filter(Boolean).sort().at(-1);
       }
     } else {
-      const q = new URLSearchParams({ max: 200 }), t0 = Date.now();
+      const q = new URLSearchParams({ max: 200, clocks: true }), t0 = Date.now();
       if (older && st.first) q.set("until", st.first - 1);
       else if (st.last) {
         q.set("since", st.last);
@@ -4712,7 +4860,7 @@ function drawOpenings() {
     });
     return m;
   };
-  const count = (n) => `${n} ${n === 1 ? "game" : "games"}`, record = (r) => `${r.w} won, ${r.d} drawn, ${r.x} lost`;
+  const count = (n) => `${n} ${n === 1 ? "game" : "games"}`, record2 = (r) => `${r.w} won, ${r.d} drawn, ${r.x} lost`;
   const set = picked && sets.find((s) => s[0] === picked.side), one = set && group(set)[picked.name];
   if (!one) picked = null;
   $("ok").hidden = !one;
@@ -4721,7 +4869,7 @@ function drawOpenings() {
   $("om").hidden = !one || one.list.length <= shown;
   if (one) {
     $("oh").textContent = picked.name;
-    $("os").textContent = [set[1], count(one.list.length), known && one.w + one.d + one.x ? record(one) : ""].filter(Boolean).join(" · ");
+    $("os").textContent = [set[1], count(one.list.length), known && one.w + one.d + one.x ? record2(one) : ""].filter(Boolean).join(" · ");
     $("ol").innerHTML = one.list.slice(0, shown).map(row).join("");
     return;
   }
@@ -4729,7 +4877,7 @@ function drawOpenings() {
   $("os").textContent = known ? "Tap an opening to see its games. Green is won, grey is drawn, red is lost." : sample ? "From the sample games. Add yours to see your own." : "";
   $("ot").innerHTML = sets.map((s) => `<div><h3>${s[1]}</h3>${Object.entries(group(s)).sort((a, b) => b[1].list.length - a[1].list.length).map(([k, r]) => {
     const c = r.w + r.d + r.x;
-    return `<button class="ob" data-side="${s[0]}" data-name="${esc(k)}"><p><b>${esc(k)}</b><span>${count(r.list.length)}</span></p>${known && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${record(r)}</span>` : ""}</button>`;
+    return `<button class="ob" data-side="${s[0]}" data-name="${esc(k)}"><p><b>${esc(k)}</b><span>${count(r.list.length)}</span></p>${known && c ? `<div class="stk"><i style="width:${r.w / c * 100}%;background:#3a7d36"></i><i style="width:${r.d / c * 100}%;background:#8b93ac"></i><i style="width:${r.x / c * 100}%;background:#b3222c"></i></div><span class="mute">${record2(r)}</span>` : ""}</button>`;
   }).join("") || '<p class="mute">None yet.</p>'}</div>`).join("");
 }
 var listTop = 0;
@@ -4755,25 +4903,36 @@ function history(g) {
   const c = new Chess(g.fen);
   return g.s.split(" ").map((s) => c.move(s));
 }
-function open(g, at) {
+function open(g, at2) {
   cur = g;
   hist = history(g);
   fens = [hist[0].before, ...hist.map((m) => m.after)];
   rated = g.a ? rate(hist, g.a, book) : null;
-  ply = Math.min(at ?? 0, hist.length);
-  line = sel = null;
+  ply = Math.min(at2 ?? 0, hist.length);
+  line = sel = retry = null;
   flip = (mine(g) || g.pov) === "b";
   if (started && !g.shared && location.hash.startsWith("#r=")) window.history.replaceState(null, "", location.pathname + location.search);
   if (view === "review") draw();
 }
-var position = () => line ? line.fens[line.i] : fens[ply];
-var scoreNow = () => line ? line.sc[line.i] : cur.a?.[ply]?.[0];
+var position = () => retry ? retry.after || fens[retry.p - 1] : line ? line.fens[line.i] : fens[ply];
+var scoreNow = () => retry ? retry.after ? retry.score : cur.a[retry.p - 1][0] : line ? line.sc[line.i] : cur.a?.[ply]?.[0];
 var uciSan = (fen, uci2) => {
   try {
     return new Chess(fen).move({ from: uci2.slice(0, 2), to: uci2.slice(2, 4), promotion: uci2[4] });
   } catch {
     return null;
   }
+};
+var shaft = (u, color, stop2, turned = flip) => {
+  const xy = (s) => {
+    let x2 = "abcdefgh".indexOf(s[0]), y2 = 8 - s[1];
+    if (turned) {
+      x2 = 7 - x2;
+      y2 = 7 - y2;
+    }
+    return [x2 + 0.5, y2 + 0.5];
+  }, [x, y] = xy(u), [tx, ty] = xy(u.slice(2)), d = Math.hypot(tx - x, ty - y), a = (tx - x) / d, e = (ty - y) / d, X = tx - a * stop2, Y = ty - e * stop2, bx = X - a * 0.36, by = Y - e * 0.36;
+  return `<g opacity=".85" fill="${color}" stroke="${color}"><path d="M${x + a * 0.1} ${y + e * 0.1}L${bx} ${by}" stroke-width=".15"/><path stroke="none" d="M${X} ${Y}L${bx - e * 0.22} ${by + a * 0.22}L${bx + e * 0.22} ${by - a * 0.22}Z"/></g>`;
 };
 var gems = /* @__PURE__ */ new Map();
 function brilliantAt(p) {
@@ -4783,31 +4942,20 @@ function brilliantAt(p) {
   return gems.get(m.before);
 }
 function board() {
-  const c = new Chess(position()), b = c.board(), last = line ? line.mv[line.i - 1] || (line.at ? hist[line.at - 1] : null) : hist[ply - 1], k = !line && ply && rated?.moves[ply - 1].k;
+  const c = new Chess(position()), b = c.board(), last = retry ? retry.move || hist[retry.p - 2] : line ? line.mv[line.i - 1] || (line.at ? hist[line.at - 1] : null) : hist[ply - 1], k = !line && !retry && ply && rated?.moves[ply - 1].k;
   const dots = sel ? new Set(c.moves({ square: sel, verbose: true }).map((m) => m.to)) : /* @__PURE__ */ new Set();
   let h = "";
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
     const R = flip ? 7 - r : r, F = flip ? 7 - f : f, sq = "abcdefgh"[F] + (8 - R), p = b[R][F], on = last && (sq === last.from || sq === last.to);
-    h += `<div data-s="${sq}" class="${(R + F) % 2 ? "d" : "l"}${on ? " hl" : ""}${sq === sel ? " sel" : ""}${dots.has(sq) ? " dot" : ""}">${p ? `<span class="p ${p.color}${p.type}"></span>` : ""}${f === 0 ? `<small class="rk">${8 - R}</small>` : ""}${r === 7 ? `<small class="fl">${"abcdefgh"[F]}</small>` : ""}${k && sq === last.to ? badge(k) : ""}</div>`;
+    h += `<div data-s="${sq}" class="${(R + F) % 2 ? "d" : "l"}${on ? " hl" : ""}${sq === sel ? " sel" : ""}${retry?.hint && !retry.after && sq === cur.a[retry.p - 1][1].slice(0, 2) ? " hint" : ""}${dots.has(sq) ? " dot" : ""}">${p ? `<span class="p ${p.color}${p.type}"></span>` : ""}${f === 0 ? `<small class="rk">${8 - R}</small>` : ""}${r === 7 ? `<small class="fl">${"abcdefgh"[F]}</small>` : ""}${k && sq === last.to ? badge(k) : ""}</div>`;
   }
-  const shaft = (u2, color, stop2) => {
-    const xy = (s) => {
-      let x2 = "abcdefgh".indexOf(s[0]), y2 = 8 - s[1];
-      if (flip) {
-        x2 = 7 - x2;
-        y2 = 7 - y2;
-      }
-      return [x2 + 0.5, y2 + 0.5];
-    }, [x, y] = xy(u2), [tx, ty] = xy(u2.slice(2)), d = Math.hypot(tx - x, ty - y), a = (tx - x) / d, e = (ty - y) / d, X = tx - a * stop2, Y = ty - e * stop2, bx = X - a * 0.36, by = Y - e * 0.36;
-    return `<g opacity=".85" fill="${color}" stroke="${color}"><path d="M${x + a * 0.1} ${y + e * 0.1}L${bx} ${by}" stroke-width=".15"/><path stroke="none" d="M${X} ${Y}L${bx - e * 0.22} ${by + a * 0.22}L${bx + e * 0.22} ${by - a * 0.22}Z"/></g>`;
-  };
   const u = line ? line.best[line.i] : k && ["inaccuracy", "mistake", "blunder", "miss"].includes(k) ? cur.a[ply - 1][1] : null;
-  const gem = line ? [] : brilliantAt(ply), lastU = last && last.from + last.to + (last.promotion || ""), found = k === "brilliant";
+  const gem = line || retry ? [] : brilliantAt(ply), lastU = last && last.from + last.to + (last.promotion || ""), found = k === "brilliant";
   const arrow = u || last ? `<svg viewBox="0 0 8 8">${last ? shaft(last.from + last.to, found ? "#0a57ff" : "#e08a00", 0.2) : ""}${u && !gem.includes(u) ? shaft(u, "#1f9d55", 0) : ""}${gem.filter((x) => x !== lastU).map((x) => shaft(x, "#0a57ff", 0)).join("")}</svg>` : "";
   $("bd").innerHTML = h + arrow;
 }
 function openingAt(p) {
-  let o = null, at = 0;
+  let o = null, at2 = 0;
   for (let i = 0; i < p; i++) {
     const x = book.get(key(hist[i].after));
     if (!x) return null;
@@ -4815,11 +4963,11 @@ function openingAt(p) {
       const f = finer(o, x);
       if (f !== o) {
         o = f;
-        at = i + 1;
+        at2 = i + 1;
       }
     }
   }
-  return o && { eco: o[1], name: o[2], at };
+  return o && { eco: o[1], name: o[2], at: at2 };
 }
 function openingCard(o, num, san, badgeHtml, evals, extra) {
   const variation = o.name.includes(":"), idea = note(o.name);
@@ -4837,6 +4985,7 @@ function aboutOpening() {
   $("sh-op").classList.add("open");
 }
 function coach() {
+  if (retry) return retryCard();
   if (line) {
     const s = line.sc[line.i], b = line.best[line.i], m2 = b && uciSan(position(), b);
     return `<div><b>${line.i ? esc(line.mv.slice(0, line.i).map((x) => x.san).join(" ")) : "Trying other moves"}</b><p>${s == null ? "Checking this position…" : `Evaluation ${show(s)}.${m2 ? ` Best here is ${esc(m2.san)}.` : ""}`} Tap a piece to try a move.</p><button data-a="back">Back to game</button></div>`;
@@ -4864,7 +5013,7 @@ function coach() {
     else if (bm && !bad) t += `${esc(bm.san)} was slightly better.`;
     else if (!t) t = `${esc(bm?.san || "")} was better.`;
   }
-  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p>${ply > 1 && !book.has(key(m.after)) && openingAt(ply - 1) ? '<p class="x">First move outside known openings.</p>' : ""}<p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${bm && !["book", "best", "great", "brilliant"].includes(k) ? '<button data-a="best">Best line</button>' : ""}</div>${choices(ply - 1)}`;
+  return `${badge(k)}<div><b>${num}${esc(m.san)} · ${KINDS[k][0]}</b><p>${t}</p>${ply > 1 && !book.has(key(m.after)) && openingAt(ply - 1) ? '<p class="x">First move outside known openings.</p>' : ""}<p class="mute">Evaluation ${show(s0)} → ${show(s1)}</p>${canRetry(ply) ? '<button data-a="retry">Retry</button>' : bm && !["book", "best", "great", "brilliant"].includes(k) ? '<button data-a="best">Best line</button>' : ""}</div>${choices(ply - 1)}`;
 }
 var pct = (x) => x >= 0.01 ? Math.round(x * 100) + "%" : x ? "<1%" : "0%";
 var brief = (s) => isMate(s) || Math.abs(s) < 1e3 ? show(s) : show(s).replace(/\.\d$/, "");
@@ -4990,7 +5139,7 @@ function draw() {
   $("say").innerHTML = coach();
   $("rev").classList.toggle("un", !g.a);
   $("c-share").disabled = !rated;
-  $("runbox").hidden = !!busy || !!g.a;
+  $("runbox").hidden = !!busy && !(batch && !batch.hold) || !!g.a;
   $("op").innerHTML = `<div><span>White played</span><b>${esc(g.ow || "No named opening")}</b></div><div><span>Black played</span><b>${esc(g.ob || "No named opening")}</b></div>`;
   graph();
   const off = hist[0].color === "b" ? 1 : 0;
@@ -5014,11 +5163,12 @@ function draw() {
 function to(p) {
   if (!$("sh-moves").classList.contains("open")) closeSheets();
   if (!hist.length) return;
-  line = sel = null;
+  line = sel = retry = null;
   ply = Math.max(0, Math.min(hist.length, p));
   draw();
 }
 var step = (d) => {
+  if (retry) return to(d > 0 ? retry.p : retry.p - 1);
   if (line) {
     const i = line.i + d;
     if (i < 0) return to(line.at);
@@ -5086,8 +5236,81 @@ $("gr").onclick = (e) => {
   const r = $("gr").getBoundingClientRect();
   to(Math.round((e.clientX - r.left) / r.width * hist.length));
 };
+var myMove = (p) => {
+  const m = hist[p - 1], me = mine(cur) || (cur.shared ? cur.pov : null);
+  return m && (!me || m.color === me);
+};
+var canRetry = (p) => !!cur.a?.[p - 1]?.[1] && myMove(p) && ["inaccuracy", "mistake", "miss", "blunder"].includes(rated?.moves[p - 1].k);
+var chance = (p, s) => hist[p - 1].color === "w" ? win(s) : 100 - win(s);
+function startRetry(p, queue2 = null) {
+  closeSheets();
+  closeChat();
+  line = sel = null;
+  ply = p;
+  practice = queue2;
+  retry = { p, tries: 0, text: "" };
+  draw();
+}
+function nextRetry() {
+  if (practice) {
+    const q = practice, n2 = q.i + 1;
+    if (n2 >= q.list.length) {
+      to(retry.p);
+      practice = null;
+      return go("recap");
+    }
+    q.i = n2;
+    const { g, ply: p } = q.list[n2];
+    open(g, p);
+    go("review");
+    return startRetry(p, q);
+  }
+  const n = hist.findIndex((m, i) => i >= retry.p && canRetry(i + 1));
+  if (n >= 0) startRetry(n + 1);
+  else to(retry.p);
+}
+async function tryMove(m) {
+  const r = retry, a = cur.a[r.p - 1], u = m.from + m.to + (m.promotion || ""), played = hist[r.p - 1], top = chance(r.p, a[0]);
+  let reply = null;
+  const right = (s2, text) => {
+    Object.assign(r, { after: m.after, move: m, score: s2, done: true, text });
+    draw();
+  };
+  if (u === played.from + played.to + (played.promotion || "")) {
+    r.text = `${esc(m.san)} is the move you played. Look for something else.`;
+    return draw();
+  }
+  let s = u === a[1] ? a[0] : a[4]?.find((x) => x[0] === u)?.[1];
+  if (s == null) {
+    r.busy = true;
+    r.text = `Checking ${esc(m.san)}…`;
+    draw();
+    try {
+      const x = await score(m.after, NODES, true);
+      s = x[0];
+      reply = x[1];
+    } catch {
+      r.text = "The engine could not check that move.";
+    }
+    r.busy = false;
+    if (retry !== r) return;
+    if (s == null) return draw();
+  }
+  const loss = top - chance(r.p, s);
+  if (u === a[1]) return right(s, r.tries || r.hint ? "That’s the best move." : "Best move, first try!");
+  if (loss < 5) return right(s, `That works too. The engine’s first choice was ${esc(uciSan(fens[r.p - 1], a[1])?.san)}.`);
+  r.tries++;
+  const back = reply && uciSan(m.after, reply);
+  r.text = loss < 10 ? `${esc(m.san)} is close, but there’s better.` : `Not ${esc(m.san)}.${back ? ` ${esc(back.san)} is a strong reply.` : ""} Try again.`;
+  draw();
+}
+function retryCard() {
+  const r = retry, m = hist[r.p - 1], num = Math.ceil(r.p / 2) + (m.color === "w" ? ". " : "… "), more = practice ? practice.i + 1 < practice.list.length : hist.some((x, i) => i >= r.p && canRetry(i + 1));
+  const btn = (a, t) => `<button data-a="${a}"><span>${t}</span></button>`;
+  return `<div><b>${r.done ? "Solved" : practice ? `Practice ${practice.i + 1} of ${practice.list.length}` : "Find a better move"}</b><p>${r.text || `You played ${num}${esc(m.san)}. What’s better?`}</p></div><div class="opt">${r.done ? btn("answer", "See options") + btn("nextup", more ? "Next one" : practice ? "Finish" : "Done") : btn("hint", r.hint ? "Move this one" : "Hint") + btn("answer", "Show answer") + btn("nextup", more ? "Skip" : "Stop")}</div>`;
+}
 $("c-share").onclick = async () => {
-  const at = line ? line.at : ply, url = location.href.split("#")[0] + "#r=" + encode(cur, hist, book, at, flip ? "b" : "w"), title = `${cur.w} vs ${cur.b}: chess review`, done = (t) => {
+  const at2 = line ? line.at : ply, url = location.href.split("#")[0] + "#r=" + encode(cur, hist, book, at2, flip ? "b" : "w"), title = `${cur.w} vs ${cur.b}: chess review`, done = (t) => {
     $("c-share").textContent = t;
     setTimeout(() => {
       $("c-share").textContent = "Share";
@@ -5130,8 +5353,8 @@ addEventListener("hashchange", async () => {
   await ready;
   if (openShared() === "bad") badLink();
 });
-function startLine(at) {
-  line = { at, fens: [fens[at]], mv: [], sc: [cur.a?.[at]?.[0]], best: [cur.a?.[at]?.[1]], i: 0 };
+function startLine(at2) {
+  line = { at: at2, fens: [fens[at2]], mv: [], sc: [cur.a?.[at2]?.[0]], best: [cur.a?.[at2]?.[1]], i: 0 };
 }
 function push(m) {
   const i = line.i;
@@ -5160,6 +5383,13 @@ async function probe() {
 $("say").onclick = (e) => {
   const b = e.target.closest("button"), a = b?.dataset.a;
   if (a === "back") to(line.at);
+  if (a === "retry") startRetry(ply);
+  if (a === "hint") {
+    retry.hint = true;
+    draw();
+  }
+  if (a === "answer") to(retry.p);
+  if (a === "nextup") nextRetry();
   if (a === "opening") aboutOpening();
   if (a === "people") {
     $("le").textContent = "";
@@ -5170,6 +5400,12 @@ $("say").onclick = (e) => {
     if (m) {
       startLine(p);
       push(m);
+      if (b.dataset.opt === cur.a[p][1]) for (const u of cur.a[p][3].split(" ").slice(1)) {
+        const x = uciSan(line.fens[line.i], u);
+        if (!x) break;
+        push(x);
+      }
+      line.i = 1;
       line.at = ply;
       probe();
       draw();
@@ -5191,12 +5427,13 @@ $("say").onclick = (e) => {
 };
 $("bd").onclick = (e) => {
   const s = e.target.closest("[data-s]")?.dataset.s;
-  if (!s) return;
+  if (!s || retry?.after || retry?.busy) return;
   const c = new Chess(position()), p = c.get(s);
   if (sel && sel !== s) {
     const m = c.moves({ square: sel, verbose: true }).filter((x) => x.to === s);
     if (m.length) {
       sel = null;
+      if (retry) return tryMove(m.find((x) => x.promotion === "q") || m[0]);
       if (!line) startLine(ply);
       push(m.find((x) => x.promotion === "q") || m[0]);
       probe();
@@ -5222,29 +5459,39 @@ function halt() {
   stop = true;
   clearQueue();
 }
-async function review(g) {
-  if (busy) return;
+var SCAN = 4e4;
+async function review(g, nodes = NODES, tell = progress) {
+  if (busy) return false;
   stop = false;
   busy = g;
-  const h = history(g), fs = [h[0].before, ...h.map((m) => m.after)];
+  const h = history(g), fs = [h[0].before, ...h.map((m) => m.after)], t0 = Date.now(), people = {}, quiet = tell !== progress;
   let d = 0, failed = "";
-  const people = {};
-  $("runbox").hidden = true;
-  progress("Starting the engine…", 0);
-  if (store.get("litoken", "")) popularGame(h, whose(g), (i) => people[i], (i, x) => {
+  if (!quiet) {
+    $("runbox").hidden = true;
+    tell("Starting the engine…", 0);
+  }
+  if (!quiet && store.get("litoken", "")) popularGame(h, whose(g), (i) => people[i], (i, x) => {
     people[i] = x;
     if (g.a) g.a[i][5] = x;
   }).then(() => g.a && save()).catch((e) => console.warn("popularity", e));
   try {
-    const a = await Promise.all(fs.map((f) => score(f, NODES).then((r) => {
-      progress(`${++d} of ${fs.length} positions`, d / fs.length);
-      return r;
+    const a = await Promise.all(fs.map((f) => score(f, nodes).then((r2) => {
+      tell(`${++d} of ${fs.length} positions`, d / fs.length);
+      return r2;
     })));
     for (const i in people) a[i][5] = people[i];
+    const r = rate(h, a, book), me = whose(g);
     g.a = a;
-    g.acc = rate(h, a, book).acc;
+    g.acc = r.acc;
+    g.sum = summarize(g, h, r.moves);
+    a.forEach((x, i) => {
+      const bad = ["inaccuracy", "mistake", "miss", "blunder"].includes(r.moves[i]?.k);
+      if (x[3]) x[3] = x[3].split(" ").slice(0, bad ? 6 : 1).join(" ");
+      if (me && h[i] && h[i].color !== me) x[4] = null;
+    });
+    if (quiet) store.set("pace", Math.round((Date.now() - t0) / fs.length));
     save();
-    if (cur === g) rated = rate(hist, a, book);
+    if (cur === g) rated = r;
   } catch (e) {
     clearQueue();
     if (!stop) {
@@ -5253,21 +5500,320 @@ async function review(g) {
     }
   }
   busy = null;
-  $("prog").hidden = !failed;
-  if (failed) {
-    $("progt").textContent = failed;
-    $("prog").querySelector("i").style.width = 0;
+  if (!quiet) {
+    $("prog").hidden = !failed;
+    if (failed) {
+      $("progt").textContent = failed;
+      $("prog").querySelector("i").style.width = 0;
+    }
   }
   if (view === "games") drawGames();
-  if (view === "review") draw();
+  if (view === "review" && (cur === g || !quiet)) draw();
+  return !!g.a && !failed;
 }
-$("run").onclick = () => {
+var batch = null;
+var pause = (ms) => new Promise((r) => setTimeout(r, ms));
+function stopBatch() {
+  if (batch) {
+    batch.off = true;
+    batch = null;
+    halt();
+  }
+}
+async function runBatch(list) {
+  if (batch) return;
+  const b = batch = { list, i: 0, part: 0 };
+  let lock;
+  try {
+    lock = await navigator.wakeLock?.request("screen");
+  } catch {
+  }
+  while (!b.off && b.i < list.length) {
+    if (b.hold || busy) {
+      await pause(200);
+      continue;
+    }
+    if (list[b.i].a) {
+      b.i++;
+      continue;
+    }
+    const ok = await review(list[b.i], SCAN, (t, p) => {
+      b.part = p;
+      drawJob();
+    });
+    b.part = 0;
+    if (b.off) break;
+    if (ok) {
+      b.i++;
+      if (view === "recap") drawRecap();
+    } else if (!b.hold) {
+      b.failed = true;
+      break;
+    }
+  }
+  try {
+    lock?.release();
+  } catch {
+  }
+  if (batch === b) batch = null;
+  if (view === "recap") {
+    await drawRecap();
+    if (b.failed) $("rj").insertAdjacentHTML("afterbegin", '<p class="err">The chess engine stopped. Tap the button to go on.</p>');
+  }
+}
+$("run").onclick = async () => {
   closeSheets();
-  const g = cur;
-  rated = null;
-  g.a = null;
-  draw();
-  review(g);
+  const g = cur, b = batch;
+  if (b) {
+    b.hold = true;
+    $("runbox").hidden = true;
+    halt();
+    while (busy) await pause(50);
+  }
+  if (!g.a) await review(g);
+  else draw();
+  if (b) b.hold = false;
+};
+var days = store.get("days", 7);
+var whyOpen = null;
+var troubleOpen = -1;
+var recapRun = 0;
+var drills = [];
+var troubles = [];
+var endMs = (g) => Date.parse(when(g).trim().replace(/^(\d+)\.(\d+)\.(\d+) ?/, "$1-$2-$3T").replace(/T$/, "T00:00:00") + "Z");
+var span = () => ({ 1: "day", 7: "week", 30: "month" })[days];
+var plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+var recapGames = () => sample ? [] : games.filter((g) => mine(g) && g.res !== "*" && Date.now() - endMs(g) <= days * 864e5);
+var kindOf = (tc) => {
+  if (/^1\//.test(tc || "")) return "daily";
+  const [b, i] = (tc || "").split("+").map(Number);
+  if (!b) return "";
+  const t = b + 40 * (i || 0);
+  return t < 180 ? "bullet" : t < 600 ? "blitz" : "rapid";
+};
+var opponentOf = (g) => mine(g) === "w" ? g.b : g.w;
+var moveAt = (g, p) => {
+  const c = new Chess(g.fen), s = g.s.split(" ");
+  let m;
+  for (let i = 0; i < p; i++) m = c.move(s[i]);
+  return m;
+};
+var numbered = (p, san) => Math.ceil(p / 2) + (p % 2 ? ". " : "… ") + san;
+var lineText = (s) => s.map((x, i) => (i % 2 ? "" : i / 2 + 1 + ". ") + x).join(" ");
+var GOOD = "#4caf50";
+var EVEN = "#8b93ac";
+var BAD = "#d9534a";
+var record = (x) => `${x.w} won, ${x.d} drawn, ${x.x} lost`;
+var split3 = (x) => `<span class="stk"><i style="width:${x.w / x.n * 100}%;background:${GOOD}"></i><i style="width:${x.d / x.n * 100}%;background:${EVEN}"></i><i style="width:${x.x / x.n * 100}%;background:${BAD}"></i></span>`;
+function mini(fen, turned, arrows) {
+  const b = new Chess(fen).board();
+  let h = "";
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+    const R = turned ? 7 - r : r, F = turned ? 7 - f : f, p = b[R][F];
+    h += `<div class="${(R + F) % 2 ? "d" : "l"}">${p ? `<span class="${p.color}${p.type}"></span>` : ""}</div>`;
+  }
+  return `<div class="mini" role="img" aria-label="Chess position">${h}<svg viewBox="0 0 8 8">${arrows.map(([u, c]) => shaft(u, c, 0, turned)).join("")}</svg></div>`;
+}
+function drawJob() {
+  if (view !== "recap") return;
+  const list = recapGames(), left = list.filter((g) => !g.a), done = list.length - left.length, pace2 = store.get("pace", 0);
+  if (!list.length) {
+    $("rj").innerHTML = "";
+    return;
+  }
+  const secs = pace2 * left.reduce((t, g) => t + g.s.split(" ").length + 1, 0) / 1e3, about = pace2 && left.length ? `about ${secs < 90 ? Math.max(10, Math.round(secs / 10) * 10) + " seconds" : plural(Math.round(secs / 60), "minute")}` : "";
+  if (batch) {
+    $("rj").innerHTML = `<div class="k"><p>Reviewing your games: <b>${done} of ${list.length}</b> done${about ? `, ${about} left` : ""}. Keep the app open. You can use the other tabs.</p><div class="pg" style="margin:10px 0"><i style="width:${(done + batch.part) / list.length * 100}%"></i></div><button id="rb">Stop</button></div>`;
+    return;
+  }
+  $("rj").innerHTML = left.length ? `<div class="k"><p>${done ? `Based on ${done} of ${list.length} games so far.` : "Your games need a quick engine review to explain the results."}</p><button class="go" id="rb" style="width:100%;margin-top:10px">Review ${done ? "the other " : ""}${plural(left.length, "game")}${about ? ` (${about})` : ""}</button></div>` : "";
+}
+$("rj").onclick = (e) => {
+  if (e.target.id !== "rb") return;
+  if (batch) stopBatch();
+  else runBatch(recapGames().filter((g) => !g.a));
+  drawJob();
+};
+document.querySelector(".per").onclick = (e) => {
+  const d = +e.target.dataset.days;
+  if (!d) return;
+  days = d;
+  store.set("days", d);
+  whyOpen = null;
+  stopBatch();
+  drawRecap();
+};
+function troubleLines() {
+  const groups = {};
+  for (const g of games) {
+    const me = mine(g);
+    if (!me || g.fen || g.res === "*") continue;
+    const s = g.s.split(" ");
+    for (let n = 4; n <= 12 && n <= s.length; n += 2) {
+      const x = groups[me + "|" + s.slice(0, n).join(" ")] ??= { me, moves: s.slice(0, n), games: [], n: 0, w: 0, d: 0, x: 0 };
+      x.n++;
+      x[result(g, me)]++;
+      x.games.push(g);
+    }
+  }
+  const pts = (x) => (x.w + x.d / 2) / x.n, cost = (x) => (0.5 - pts(x)) * x.n, out = [];
+  const bad = Object.values(groups).filter((x) => x.n >= 5 && pts(x) <= 0.42).sort((a, b) => cost(b) - cost(a) || b.moves.length - a.moves.length);
+  for (const x of bad) {
+    const k = x.moves.join(" ") + " ";
+    if (!out.some((y) => y.me === x.me && (k.startsWith(y.moves.join(" ") + " ") || (y.moves.join(" ") + " ").startsWith(k)))) out.push(x);
+    if (out.length === 3) break;
+  }
+  return out.map((x) => {
+    const c = new Chess();
+    let o = null, m;
+    for (const s of x.moves) {
+      m = c.move(s);
+      const b = book.get(key(m.after));
+      if (b?.[1]) o = finer(o, b);
+    }
+    const slips = {};
+    let seen = 0;
+    for (const g of x.games) {
+      if (!g.sum) continue;
+      seen++;
+      const p = g.sum.errs.map((e) => e[0]).find((p2) => (p2 % 2 === 1 ? "w" : "b") === x.me && p2 > x.moves.length - 2 && p2 <= 30);
+      if (p) (slips[numbered(p, g.s.split(" ")[p - 1])] ??= []).push([g, p]);
+    }
+    const top = Object.entries(slips).sort((a, b) => b[1].length - a[1].length)[0];
+    return { ...x, name: o?.[2] || "Unnamed line", fen: m.after, last: m.from + m.to, seen, slip: top && top[1].length > 1 ? { text: top[0], count: top[1].length } : null };
+  });
+}
+async function drawRecap() {
+  const run2 = ++recapRun;
+  document.querySelectorAll(".per button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.days === days));
+  drawJob();
+  const list = recapGames(), done = list.filter((g) => g.a), cards = [];
+  for (const g of done) if (g.sum?.v !== VERSION) {
+    const h = history(g);
+    g.sum = summarize(g, h, rate(h, g.a, book).moves);
+    await pause(0);
+    if (run2 !== recapRun) return;
+  }
+  if (!list.length) cards.push(`<div class="k hero wide"><h2>Blunder Wrapped</h2><p style="margin-top:10px">${sample ? "Add your username on the Games tab to get your recap." : `No finished games in the last ${span()}. Try a longer period.`}</p></div>`);
+  else {
+    const c = { w: 0, d: 0, x: 0, n: list.length };
+    list.forEach((g) => c[result(g, mine(g))]++);
+    const t = done.length ? totals(done.map((g) => [g, mine(g)])) : null;
+    const rating = {};
+    [...list].reverse().forEach((g) => {
+      const k = kindOf(g.tc), e = +(mine(g) === "w" ? g.we : g.be);
+      if (k && e) (rating[k] ??= []).push(e);
+    });
+    const moved = Object.entries(rating).filter((x) => x[1].length > 1).map(([k, v]) => {
+      const d = v.at(-1) - v[0];
+      return `${k} ${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}`;
+    }), bl = t?.me.n.blunder || 0;
+    cards.push(`<div class="k hero wide"><h2>Your ${span()} in blunders</h2>${t ? `<p class="big">${bl}</p><p>${bl === 1 ? "blunder" : "blunders"} in ${plural(done.length, "reviewed game")}. Your opponents made ${t.opp.n.blunder || 0}.</p>` : ""}${split3(c)}<p>${plural(c.n, "game")}: ${record(c)}.${moved.length ? ` Rating: ${moved.join(", ")}.` : ""}</p></div>`);
+    if (t) {
+      const worst = t.errors.find((x) => x.from >= 30) || t.errors[0];
+      if (worst) {
+        const m = moveAt(worst.g, worst.ply);
+        cards.push(`<div class="k red wide"><h3>Blunder of the ${span()}</h3><div class="duo">${mini(m.before, worst.side === "b", [[m.from + m.to, "#e08a00"]])}<div><p><b>${esc(numbered(worst.ply, m.san))}</b> vs ${esc(opponentOf(worst.g))}</p><p>Your winning chances fell from ${worst.from}% to ${worst.to}%.</p><button class="go" data-try="${all.indexOf(worst.g)}:${worst.ply}" style="margin-top:12px">Retry it</button></div></div></div>`);
+      }
+      const block = (side2, title, color) => {
+        const rows = Object.entries(t.whys).filter(([w]) => REASONS[w][1] === side2).sort((a, b) => b[1].length - a[1].length), sum = rows.reduce((q, x) => q + x[1].length, 0);
+        return sum ? `<div class="k"><h3>${title}</h3>${rows.map(([w, gs]) => `<button class="wy" data-why="${w}" aria-expanded="${whyOpen === w}"><span class="r"><b>${REASONS[w][0]} ›</b><span>${gs.length}</span></span><span class="stk"><i style="width:${gs.length / sum * 100}%;background:${color}"></i></span></button>${whyOpen === w ? gs.map(gameLine).join("") : ""}`).join("")}</div>` : "";
+      };
+      cards.push(block("x", "Why you lost", BAD), block("w", "Why you won", GOOD), block("d", "Your draws", EVEN));
+      const tip = advice(t, c);
+      if (tip) cards.push(`<div class="k hero wide"><h3>Work on this next</h3><p>${tip}</p></div>`);
+      const bar = (label, v, o) => v == null ? "" : `<div class="vs"><b style="text-align:left">${label}</b><span class="stk"><i style="width:${v}%;background:var(--act)"></i></span><b>${v}</b><span class="mute">Opponents</span><span class="stk"><i style="width:${o ?? 0}%;background:${EVEN}"></i></span><span class="mute" style="text-align:right">${o ?? "–"}</span></div>`;
+      cards.push(`<div class="k"><h3>Early, mid and late game</h3>${["Early", "Mid", "Late"].map((x, i) => bar(x, t.me.ph[i], t.opp.ph[i])).join("")}<p class="mute" style="margin-top:12px">Average move accuracy out of 100. Early is roughly the first 12 moves. Late starts when most pieces are gone.</p></div>`);
+      const cmp = (v, o) => v == null || o == null ? "Not enough moves yet" : v > o + 2 ? `Better than opponents (${o})` : v < o - 2 ? `Below opponents (${o})` : `Level with opponents (${o})`;
+      cards.push(`<div class="k"><h3>Tactics and strategy</h3><div class="two2"><div><b>Tactics</b><p class="n">${t.me.tactics ?? "–"}</p><p class="mute">${cmp(t.me.tactics, t.opp.tactics)}</p></div><div><b>Strategy</b><p class="n">${t.me.strategy ?? "–"}</p><p class="mute">${cmp(t.me.strategy, t.opp.strategy)}</p></div></div><p class="mute" style="margin-top:12px">Both are out of 100. Tactics: how often you got it right when one move mattered most (${t.me.tests[0]} of ${t.me.tests[1]}). Strategy: the accuracy of your quiet moves.</p></div>`);
+      if (t.clocked >= 3 && t.rushed) cards.push(`<div class="k"><h3>Time trouble</h3><p><b>${t.rushed} of ${t.clocked}</b> of your bigger mistakes came with 10% or less of your clock left.</p></div>`);
+      drills = t.errors.filter((x) => x.g.a[x.ply - 1][1]).slice(0, 10);
+      if (drills.length > 1) cards.push(`<div class="k"><h3>Practice your mistakes</h3><p>Go back to your ${drills.length} biggest mistakes and find the better move.</p><button class="go" id="dr" style="width:100%;margin-top:12px">Start practice</button></div>`);
+    }
+    const op = (side2) => {
+      const m = {};
+      list.filter((g) => mine(g) === side2).forEach((g) => {
+        const x = m[family((side2 === "w" ? g.ow : g.ob) || "No named opening")] ??= { n: 0, w: 0, d: 0, x: 0 };
+        x.n++;
+        x[result(g, side2)]++;
+      });
+      return Object.entries(m).sort((a, b) => b[1].n - a[1].n).slice(0, 5).map(([k, x]) => `<button class="wy" data-op="${side2}" data-name="${esc(k)}"><span class="r"><b>${esc(k)} ›</b><span>${x.n}</span></span>${split3(x)}<span class="mute">${record(x)}</span></button>`).join("");
+    };
+    for (const [side2, title] of [["w", "Openings as White"], ["b", "Openings as Black"]]) {
+      const h = op(side2);
+      if (h) cards.push(`<div class="k"><h3>${title}</h3>${h}</div>`);
+    }
+  }
+  troubles = sample ? [] : troubleLines();
+  const mineAll = sample ? 0 : games.filter((g) => mine(g)).length;
+  if (troubles.length) cards.push(`<div class="k wide"><h3>Trouble lines</h3><p class="mute">Lines you reach often but score badly from, over all ${mineAll} loaded games.</p>${troubles.map((x, i) => `<button class="wy" data-line="${i}" aria-expanded="${troubleOpen === i}"><span class="r"><b>${esc(x.name)} ›</b><span>${Math.round((x.w + x.d / 2) / x.n * 100)}%</span></span>${split3(x)}<span class="mute">As ${x.me === "w" ? "White" : "Black"}: ${record(x)}</span></button>${troubleOpen === i ? troubleDetail(x) : ""}`).join("")}</div>`);
+  $("rc").innerHTML = cards.join("");
+}
+function troubleDetail(x) {
+  const how = x.slip ? `You often slip with <b>${esc(x.slip.text)}</b> (${x.slip.count} of ${x.seen} reviewed games).` : x.seen ? `No repeated mistake in the ${plural(x.seen, "reviewed game")} so far.` : "Review some of these games to see where it goes wrong.", idea = note(x.name);
+  const seen = x.games.find((g) => g.a?.[x.moves.length]?.[1]), e = seen?.a[x.moves.length], turn = x.moves.length % 2 ? "b" : "w", best = e && uciSan(x.fen, e[1])?.san;
+  const verdict = e ? `The engine rates this position ${show(e[0])}${best && turn === x.me ? ` and would play <b>${esc(best)}</b> next` : ""}. ` : "";
+  return `<div class="duo" style="margin:6px 0 10px">${mini(x.fen, x.me === "b", [[x.last, "#e08a00"]])}<div><p><b>${esc(lineText(x.moves))}</b></p><p>${verdict}${how}</p></div></div>${idea ? `<p class="mute">${esc(idea)}</p>` : ""}${x.games.filter((g) => result(g, x.me) === "x").slice(0, 5).map((g) => `<button class="gm" data-go="${all.indexOf(g)}:${x.moves.length}"><b>Lost to ${esc(opponentOf(g))}</b> <span class="mute">${esc(when(g).slice(5, 10).replace(".", "/"))}</span></button>`).join("")}`;
+}
+function gameLine(x) {
+  const m = x.ply && moveAt(x.g, x.ply), own = m && m.color === x.side;
+  return `<button class="gm" data-go="${all.indexOf(x.g)}:${x.ply || 0}"><b>vs ${esc(opponentOf(x.g))}</b> <span class="mute">${esc(when(x.g).slice(5, 10).replace(".", "/"))}</span><br>${esc(m ? `${own ? "Your" : "Their"} ${numbered(x.ply, m.san)} took you from ${x.from}% to ${x.to}%.` : "No single turning point.")}</button>`;
+}
+function advice(t, c) {
+  const top = Object.entries(t.whys).filter(([w]) => REASONS[w][1] === "x").sort((a, b) => b[1].length - a[1].length)[0];
+  if (!top || top[1].length < 2) {
+    const gap = t.me.ph.map((v, i) => [v == null || t.opp.ph[i] == null || t.me.moves[i] < 20 ? 0 : v - t.opp.ph[i], i]).sort((a, b) => a[0] - b[0])[0];
+    return gap[0] < -2 ? `Your ${["early", "mid", "late"][gap[1]]} game. It’s where opponents outplay you most.` : "";
+  }
+  return {
+    time: "Your clock. Play faster in simple positions and save time for the hard ones.",
+    left: "Finishing your games. Leaving was your most common way to lose.",
+    threw: "Winning won games. When you’re ahead, slow down, check what your opponent threatens, and trade pieces.",
+    behind: "Your openings. You’re often worse before the real fight starts, so learn your main lines a little deeper.",
+    blunder: "Safety checks. Before each move, look at every check and capture your opponent could answer with.",
+    endx: "Endgames. You reach them in decent shape but lose them, so practice king activity and passed pawns.",
+    outplayed: "Making plans. You lose ground slowly rather than blundering, so find your worst-placed piece and improve it."
+  }[top[0]];
+}
+$("rc").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const at2 = (v) => {
+    const [i, p] = v.split(":").map(Number);
+    return { g: all[i], ply: p };
+  };
+  if (b.dataset.why) {
+    whyOpen = whyOpen === b.dataset.why ? null : b.dataset.why;
+    return drawRecap();
+  }
+  if (b.dataset.line) {
+    troubleOpen = troubleOpen === +b.dataset.line ? -1 : +b.dataset.line;
+    return drawRecap();
+  }
+  if (b.dataset.go) {
+    const x = at2(b.dataset.go);
+    open(x.g, x.ply);
+    go("review");
+    scrollTo(0, 0);
+  }
+  if (b.dataset.try) {
+    const x = at2(b.dataset.try);
+    open(x.g, x.ply);
+    go("review");
+    startRetry(x.ply);
+  }
+  if (b.id === "dr") {
+    const q = { list: drills, i: 0 };
+    open(q.list[0].g, q.list[0].ply);
+    go("review");
+    startRetry(q.list[0].ply, q);
+  }
+  if (b.dataset.op) {
+    picked = { side: b.dataset.op, name: b.dataset.name };
+    shown = PAGE;
+    go("openings");
+    scrollTo(0, 0);
+  }
 };
 var talk = [];
 var talkOf = null;
@@ -5363,6 +5909,7 @@ function settings(on) {
   if (!on) drawChat();
 }
 function openChat() {
+  if (retry) to(retry.p);
   closeSheets();
   if (talkOf !== cur) {
     talk = [];

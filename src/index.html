@@ -23,7 +23,7 @@ input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--li
 </style></head><body>
 <style>
 .top{background:var(--blue);color:#fff}.top .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding-block:14px 0}
-nav{display:flex;gap:4px}nav button{background:none;color:#cfd9fb;border-radius:10px 10px 0 0}nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav{display:flex;gap:4px}nav button{padding-inline:clamp(9px,2.8vw,16px);background:none;color:#cfd9fb;border-radius:10px 10px 0 0}nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 main{padding-block:20px 48px}
 #rev{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 @media(min-width:860px) and (min-height:501px){#c-moves,#c-acc,.sheet:not(.modal) .shh button{display:none}#rev{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:32px}}
@@ -33,7 +33,7 @@ main{padding-block:20px 48px}
 #bar span{position:absolute;inset-inline:0;text-align:center;font-size:13px;line-height:18px;font-weight:600;letter-spacing:-.5px}
 #bd{position:relative;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:4px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #bd div{position:relative;background-size:cover}#bd .l{background-color:#e6ecfa}#bd .d{background-color:#6d8bc9}#bd .hl{box-shadow:inset 0 0 0 99px #ffd23f73}#bd .sel{box-shadow:inset 0 0 0 99px #ffd23fb3}
-#bd .p{position:absolute;inset:0;background-size:cover}#bd .dot::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#0f1a3d80}
+#bd .p{position:absolute;inset:0;background-size:cover}#bd .hint{box-shadow:inset 0 0 0 4px #ffd23f}#bd .dot::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#0f1a3d80}
 #bd small{position:absolute;font-size:11px;font-weight:600;color:#1c3480;line-height:1;pointer-events:none}#bd .d small{color:#fff}.fl{right:2px;bottom:2px}.rk{left:2px;top:2px}
 #bd svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .bdg{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;font-size:13px;width:24px;height:24px;flex:none;line-height:1}
@@ -77,7 +77,7 @@ main{padding-block:20px 48px}
 #cs{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:14px;display:grid;gap:12px;align-content:start}#cs label{font-weight:600;display:grid;gap:6px}
 @media(max-width:859.98px),(max-height:500.98px){.rv.chatting .top,.rv.chatting .pl{display:none}#chat{left:0;right:0;width:auto;height:auto;bottom:0;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 -4px 16px #0003}#ch{display:inline-flex}.ch{gap:4px;padding:6px 8px}.ch button{padding:4px 8px;min-height:38px;font-size:14px}#cm{padding:10px}}
 </style>
-<header class="top"><div class="in"><h1>Free chess game review</h1><nav role="tablist"><button id="t-games" role="tab">Games</button><button id="t-review" role="tab">Review</button><button id="t-openings" role="tab">Openings</button></nav></div></header>
+<header class="top"><div class="in"><h1>Free chess game review</h1><nav role="tablist"><button id="t-games" role="tab">Games</button><button id="t-review" role="tab">Review</button><button id="t-openings" role="tab">Openings</button><button id="t-recap" role="tab">Recap</button></nav></div></header>
 <main class="in">
 <section id="v-review" hidden><div id="smp" class="say" style="align-items:center;justify-content:space-between;margin-bottom:12px" hidden><span>This is a sample game.</span><button class="go" id="own" style="margin:0;background:var(--act)">Add your games</button></div><div id="rev"><div>
 <div class="pl"><b id="ptop"></b><span id="atop"></span></div>
@@ -116,6 +116,18 @@ a.g{display:grid;text-decoration:none;color:inherit}#lv h3{margin-bottom:2px}#lv
 <button id="cd" hidden>Remove key</button>
 <p class="mute">Your key is saved in this browser and sent only to Google. Google may use free-tier questions to improve its products.</p></div>
 <div id="cm" aria-live="polite"></div><form id="cf"><textarea id="ci" rows="1" placeholder="Ask about this move" aria-label="Your question"></textarea><button class="go" id="cb">Send</button></form></div>
+<style>
+#v-recap{display:grid;gap:14px}.per{display:flex;background:var(--soft);border-radius:12px;padding:4px}.per button{flex:1;background:none;min-height:42px}.per button[aria-pressed=true]{background:var(--act);color:var(--acti)}
+#rc{display:grid;gap:14px}@media(min-width:860px){#rc{grid-template-columns:1fr 1fr;align-items:start}#rc .wide{grid-column:1/-1}}
+.k{border-radius:18px;padding:20px;background:var(--soft)}.k h3{font-size:20px;line-height:1.15;margin-bottom:12px}.k p+p{margin-top:8px}
+.hero{background:var(--blue);color:#fff}.hero h2{font-size:clamp(30px,8.5vw,44px);line-height:1.02}.hero .big{font-size:clamp(64px,20vw,104px);font-weight:800;line-height:.95;color:#ffd23f;margin:10px 0 2px}.hero .stk{height:16px;background:#ffffff33;margin:14px 0 8px}
+.red{background:#8f1722;color:#fff}.red .go{background:#ffd23f;color:#0f1a3d}.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:center}
+.mini{position:relative;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:6px;overflow:hidden}.mini .l{background-color:#e6ecfa}.mini .d{background-color:#6d8bc9}.mini span{display:block;width:100%;height:100%;background-size:cover}.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.wy{display:block;width:100%;text-align:left;background:none;border-radius:0;padding:10px 0;font-weight:400;border-top:1px solid var(--line)}.wy .r{display:flex;justify-content:space-between;gap:12px}.wy .r span{flex:none}.wy .stk{height:10px}.gm{display:block;width:100%;text-align:left;font-weight:400;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px;font-size:15px;line-height:1.35}
+.vs{display:grid;grid-template-columns:86px minmax(0,1fr) 34px;gap:4px 10px;align-items:center;font-size:15px}.vs .stk{margin:0;height:14px}.vs+.vs{margin-top:14px}.vs b{text-align:right}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two2 .n{font-size:56px;font-weight:800;line-height:1}
+</style>
+<section id="v-recap" hidden><div class="per" role="group" aria-label="Period"><button data-days="1">Day</button><button data-days="7">Week</button><button data-days="30">Month</button></div><div id="rj"></div><div id="rc"></div></section>
 <p class="mute" id="foot" style="margin-top:36px">Games stay in this browser. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish 19 lite</a> (GPLv3). Openings: <a href="https://github.com/lichess-org/chess-openings">Lichess</a>. Pieces: Colin M.L. Burnett. Not affiliated with chess.com.</p>
 </main>
 <script type="module" src="app.js"></script></body></html>

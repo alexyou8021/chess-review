@@ -5,6 +5,10 @@ Free chess game review that runs in the browser: https://alexyou8021.github.io/c
 - Imports your games from chess.com or Lichess by username, and checks for new ones each time you open it
 - Names the opening and variation White and Black played in every game, with a short note on the idea behind it
 - Rates each move with Stockfish and shows accuracy, better moves and an evaluation graph
+- **Retry** hides the answer on your mistakes so you can find the better move yourself
+- **Recap** covers your last day, week or month: why you won or lost, early, mid and late game, tactics, strategy, openings and trouble lines
+- **Retry** lets you find a better move before seeing the answer
+- **Recap** sums up your last day, week or month: why you won or lost, early, mid and late game, tactics and strategy, openings, and trouble lines
 - **Share** makes a link that opens the whole review; the review is stored in the link itself
 - **Ask AI** explains moves and ratings, using your own free Google Gemini key and checking moves with Stockfish
 

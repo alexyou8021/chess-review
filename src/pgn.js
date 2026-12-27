@@ -35,6 +35,8 @@ export function read({ h, t }, book) {
     s: sans.join(' '), eco: last?.[1] || h.ECO || '', on: last?.[2] || '', ow: own.w?.[2] || '', ob: own.b?.[2] || '' };
   if (h.FEN && h.FEN !== START) g.fen = h.FEN;
   if (h.EndDate && /\d/.test(h.EndDate)) g.end = h.EndDate + ' ' + (h.EndTime || '').slice(0, 8);
+  g.term = h.Termination || '';
+  const clk = [...t.matchAll(/\[%clk (\d+):(\d+):(\d+)/g)].map(m => m[1] * 3600 + m[2] * 60 + +m[3]); if (clk.length === sans.length && !/^1\//.test(g.tc || '')) g.clk = clk.join(',');
   g.id = [g.w, g.b, g.date, g.time, g.s].join('|');
   return g;
 }
